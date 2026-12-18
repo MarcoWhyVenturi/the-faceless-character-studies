@@ -33,6 +33,8 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 .portrait-stack{display:grid;place-items:center;position:relative;justify-self:stretch;max-width:258px;width:100%}.portrait{width:100%;margin:0;position:relative;padding:8px;border:1px solid #c79c567f;background:#14232a;box-shadow:0 12px 34px #05090c7f,inset 0 0 0 3px #091319}.portrait img{display:block;width:100%;height:auto;aspect-ratio:360/440;background:#0a161c}.portrait figcaption{text-align:center;padding:7px 2px 1px;color:var(--gold);font-size:.58rem;letter-spacing:.2em}.portrait-stack .seal{position:absolute;z-index:1;right:-14px;top:-14px;width:56px;height:56px;padding:5px;border:1px solid #b5884e88;border-radius:50%;background:#142832;color:var(--gold)}.ash .portrait-stack .seal{background:#292137;border-color:#ab8fba9f}.ash .portrait{border-color:#c0a2d477;background:#201c2a}
 .study-actions{margin-top:1.2rem}.view,.clip-picker button{cursor:pointer;font:inherit;border:1px solid var(--gold);color:#13232a;background:var(--gold);border-radius:2px;padding:.55em 1em;min-height:44px}.view:hover{filter:brightness(1.12)}.view[aria-expanded=true]{background:transparent;color:var(--gold)}.scene{background:#0c191f;border:1px solid var(--line);padding:clamp(10px,3vw,25px);margin-top:clamp(15px,4vw,38px)}.scene-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.clip-picker{display:flex;gap:5px;flex-wrap:wrap}.clip-picker button{color:var(--muted);background:#0c181e;border-color:var(--line);text-align:center;padding:.42em .63em;font-size:.875rem}.clip-picker button[aria-pressed=true]{background:var(--gold);color:#13232a}.scene video{display:block;width:min(100%,630px);max-height:74vh;aspect-ratio:4/5;height:auto;object-fit:contain;margin:auto;background:#0f2029}.scene-caption{text-align:center}.ash-full-label{margin-bottom:14px}.ash-full{display:block;width:min(100%,400px);height:auto;max-height:72vh;object-fit:contain;margin:auto;background:radial-gradient(ellipse at 52% 42%,#342947,#151c2a 70%)}
 @media(max-width:600px){.study{grid-template-columns:minmax(79px,31%) minmax(0,1fr);column-gap:17px}.portrait-stack .seal{width:33px;height:33px;right:-8px;top:-8px;padding:3px}.portrait{padding:4px}.portrait figcaption{font-size:.46rem;letter-spacing:.1em}.details h2{font-size:clamp(2.5rem,10vw,4rem)}.status{font-size:.7rem}.study-actions{margin-top:.7rem}.scene{margin-left:-5px;margin-right:-5px}.scene video,.ash-full{max-height:none}.modes{gap:3px}.modes li{font-size:.62rem}}
+
+.portrait-stack .portrait{grid-row:1;padding:0;border:0;background:transparent;box-shadow:none}.portrait-stack .portrait img{aspect-ratio:auto;background:transparent;object-fit:contain}.portrait-stack .seal{position:relative;top:auto;right:auto;grid-row:2;width:42px;height:42px;margin:5px auto 0;background:transparent}@media(max-width:600px){.portrait-stack .seal{width:30px;height:30px}}
 </style>
 
 
@@ -54,7 +56,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <section class="study" role="tabpanel" id="study-markey" aria-labelledby="tab-markey" tabindex="0" data-panel="markey">
 <div class="portrait-stack"><div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M17 60q43-47 86 0-43 47-86 0Z"/><circle cx="60" cy="60" r="15"/><path d="M60 49 65 60 60 71 55 60Z M60 10V22 M60 98v12 M10 60h11 M99 60h11"/></svg>
-</div><figure class="portrait"><img src="markey-portrait.webp" alt="Markey in a dark green hood, with emerald eyes and black eyeliner" width="360" height="440" decoding="async"><figcaption>MARKEY</figcaption></figure></div>
+</div><figure class="portrait"><img src="markey-portrait.webp?v=chapter-3" alt="Markey in his ornate framed portrait from Chapter III" width="504" height="512" decoding="async"><figcaption>MARKEY</figcaption></figure></div>
 <div class="details">
 <p class="overline">01 / THE GUILD ROGUE</p>
 <h2>Markey</h2>
@@ -67,7 +69,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <section class="study ash" role="tabpanel" id="study-ash" aria-labelledby="tab-ash" tabindex="0" data-panel="ash" hidden>
 <div class="portrait-stack"><div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M60 23q4 29 35 37-31 8-35 37-4-29-35-37 31-8 35-37Z M60 43q2 12 16 17-14 5-16 17-2-12-16-17 14-5 16-17Z M83 29v14 M76 36h14 M37 77v14 M30 84h14"/></svg>
-</div><figure class="portrait"><img src="ash-portrait.webp" alt="Ash with silver hair, curling horns and golden eyes" width="360" height="440" decoding="async"><figcaption>ASH</figcaption></figure></div>
+</div><figure class="portrait"><img src="ash-portrait.webp?v=chapter-3" alt="Ash in her ornate framed portrait from Chapter III" width="454" height="500" decoding="async"><figcaption>ASH</figcaption></figure></div>
 <div class="details">
 <p class="overline">02 / THE GUILD</p>
 <h2>Ash</h2>
