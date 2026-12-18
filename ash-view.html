@@ -476,15 +476,19 @@ function makeStepRenderer(){
  uniform sampler2D atlas;
  uniform vec2 viewport,atlasSize;
  uniform vec4 rect,region,follow;
+ uniform vec2 rear;
  void main(){
   vec2 q=(vec2(gl_FragCoord.x,viewport.y-gl_FragCoord.y)-rect.xy)/rect.zw;
   if(q.x<-.12||q.x>1.12||q.y<-.12||q.y>1.12)discard;
-  // Counter-motion through the ribcage starts after contact. The cape's outer
-  // third follows later, while the bottom (both boot soles) is untouched.
-  float core=1.-smoothstep(.58,.94,q.y);
-  float cape=smoothstep(.51,.87,q.x)*smoothstep(.16,.41,q.y)*(1.-smoothstep(.72,.94,q.y));
+  // Stop the shoulder/cape motion before the knee and boot. In the
+  // lower half, use one affine stretch around the planted front boot,
+  // never separate pulls on the shin and cuff.
+  float core=1.-smoothstep(.49,.70,q.y);
+  float cape=smoothstep(.53,.89,q.x)*smoothstep(.16,.36,q.y)*(1.-smoothstep(.44,.62,q.y));
   q.x-=follow.x*core+follow.z*cape;
   q.y-=follow.y*core+follow.w*cape;
+  float extend=rear.x*smoothstep(.46,.73,q.y);
+  q.x=rear.y+(q.x-rear.y)/(1.+extend);
   if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))discard;
   vec2 sampleAt=clamp(q*region.zw,vec2(.5),region.zw-vec2(.5));
   gl_FragColor=texture2D(atlas,(region.xy+sampleAt)/atlasSize);
@@ -497,7 +501,7 @@ function makeStepRenderer(){
  }
  gl.bindAttribLocation(shader,0,'pt');gl.linkProgram(shader);
  if(!gl.getProgramParameter(shader,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shader));
- const uniforms=Object.fromEntries(['viewport','atlasSize','rect','region','follow'].map(name=>[name,gl.getUniformLocation(shader,name)]));
+ const uniforms=Object.fromEntries(['viewport','atlasSize','rect','region','follow','rear'].map(name=>[name,gl.getUniformLocation(shader,name)]));
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  return {shader,uniforms,buf,tex:texture(stepAtlas)};
@@ -511,6 +515,13 @@ function stepFollow(u){
 function paintStep(ctx,W,H,u,gc,start,end){
  const {i,l,top,w,h,foot,back,k,x,y,ground}=stepLayout(W,u,start,end);
  const follow=stepFollow(u);
+ const [rearX,rearY]=end.geo.contacts[1];
+ const expectedX=end.X+(rearX-end.geo.origin[0])*end.scale;
+ const expectedY=end.Y+(rearY-end.geo.origin[1])*end.scale;
+ const alignment=i===3?ramp01(u,SETTLE,.945):0;
+ const rearShift=(expectedX-(x+(back-l)*k))*alignment;
+ const pivot=(foot-l)/w;
+ const stretch=rearShift/(Math.max(1,back-foot)*k);
  try{
   if(stepOnGpu)stepRenderer??=makeStepRenderer();
  }catch(error){
@@ -524,12 +535,12 @@ function paintStep(ctx,W,H,u,gc,start,end){
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.uniform2f(v.viewport,W,H);gl.uniform2f(v.atlasSize,stepAtlas.naturalWidth,stepAtlas.naturalHeight);
   gl.uniform4f(v.rect,x,y,w*k,h*k);gl.uniform4f(v.region,l,top,w,h);
-  gl.uniform4f(v.follow,...follow);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(program);
+  gl.uniform4f(v.follow,...follow);gl.uniform2f(v.rear,stretch,pivot);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(program);
  }else{
   ctx.drawImage(stepAtlas,l,top,w,h,x,y,w*k,h*k);
  }
  for(const fx of i===1?[back]:[foot,back]){
-  gc.save();gc.translate(x+(fx-l)*k,ground+2*k);
+  gc.save();gc.translate(x+(fx-l)*k+(fx===back&&stepRenderer?rearShift:0),(fx===back?mix(ground,expectedY,alignment):ground)+2*k);
   const weight=fx===foot&&i>=2?ramp01(u,PLANT-.02,.64):1;
   gc.scale((42+12*weight)*k,(5+1.2*weight)*k);
   const shade=gc.createRadialGradient(0,0,0,0,0,1);
