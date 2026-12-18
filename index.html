@@ -40,7 +40,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 @media(max-width:420px){.scene iframe{height:825px}.study>.seal{right:-35px;top:10px;width:205px}}
 
 .ash-full{width:min(100%,980px);max-height:none;aspect-ratio:3/2;background:#071820;border:1px solid var(--line)}
-#scene-ash iframe{border:0;height:clamp(320px,68vw,790px);background:transparent}.ash-illustration{margin-top:17px}.ash-illustration summary{cursor:pointer;color:var(--gold);margin-bottom:12px}</style>
+#scene-ash iframe{border:0;height:clamp(320px,68vw,790px);background:transparent}</style>
 
 
 </head>
@@ -81,7 +81,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <p>A quieter study in expression and the weight of magic.</p>
 <div class="study-actions"><button class="view" type="button" aria-controls="scene-ash" aria-expanded="false" data-view>View Ash</button><p class="status">Spine 4.2 · Full-body animation</p></div>
 </div>
-<div class="scene" id="scene-ash" data-scene data-viewer="ash-view.html?embed=1&amp;v=spine42-20261218" hidden><p class="overline scene-kicker">02 / INTERACTIVE RIG</p><div data-viewer-mount></div><details class="ash-illustration"><summary>Harbor illustration</summary><img class="ash-full" src="ash-harbor.webp" alt="Ash kneels on a rain-soaked pier and traces gold spellwork across the dark harbor water" width="1200" height="800" loading="lazy" decoding="async"><p class="status scene-caption">Ash at the harbor · Illustration</p></details></div>
+<div class="scene" id="scene-ash" data-scene data-viewer="ash-view.html?embed=1&amp;v=combat-20261218" hidden><p class="overline scene-kicker">02 / INTERACTIVE RIG</p><div data-viewer-mount></div></div>
 </section>
 <noscript><p>The character switcher requires JavaScript. Both studies are listed in the project README.</p></noscript>
 </main>
@@ -103,7 +103,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
       if (!open) mount.replaceChildren();
       else if (!mount.firstChild) {
         const viewer = document.createElement('iframe');
-        viewer.title = panel.dataset.panel === 'ash' ? 'Ash interactive rig: spellcast, bones and layers' : 'Markey interactive rig: motion, bones and layers';
+        viewer.title = panel.dataset.panel === 'ash' ? 'Ash interactive rig: combat, bones and layers' : 'Markey interactive rig: motion, bones and layers';
         viewer.setAttribute('sandbox','allow-scripts');
         viewer.src = scene.dataset.viewer;
         mount.append(viewer);
