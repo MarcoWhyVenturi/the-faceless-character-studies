@@ -4,6 +4,35 @@
   const panels = [...document.querySelectorAll('[data-panel]')];
   const idFromHash = () => tabs.some(t => '#'+t.dataset.study === location.hash) ? location.hash.slice(1) : 'markey';
   let current;
+  const video = document.querySelector('#markey-player');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const clipButtons = [...document.querySelectorAll('[data-clip]')];
+  const caption = document.querySelector('[data-caption]');
+  let mode = 'watchful';
+  const names = {watchful:'Watchful','at-ease':'At ease',combat:'Combat'};
+  function cue(clip, play) {
+    if (!names[clip]) return;
+    mode = clip;
+    const url = 'markey-'+clip+'.mp4';
+    if (video.getAttribute('src') !== url) { video.src = url; video.load(); }
+    clipButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.clip === mode)));
+    caption.textContent = names[clip]+' · 10-second loop';
+    if (play && !reduced.matches) video.play().catch(() => {});
+  }
+  for (const panel of panels) {
+    const button = panel.querySelector('[data-view]'), scene = panel.querySelector('[data-scene]');
+    const name = panel.querySelector('h2').textContent;
+    button.addEventListener('click', () => {
+      const open = scene.hidden;
+      scene.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = (open ? 'Hide ' : 'View ') + name;
+      if (panel.dataset.panel === 'markey') { if (open) cue(mode,true); else video.pause(); }
+      if (open) scene.scrollIntoView({block:'nearest'});
+    });
+  }
+  clipButtons.forEach(b => b.addEventListener('click', () => cue(b.dataset.clip,true)));
+  video.addEventListener('error', () => {caption.textContent = 'This clip could not load. Try another mode, or reload the page.';});
   function select(id, updateUrl = false) {
     if (!tabs.some(t => t.dataset.study === id)) id = 'markey';
     for (const tab of tabs) {
@@ -14,20 +43,7 @@
     for (const panel of panels) {
       const active = panel.dataset.panel === id;
       panel.hidden = !active;
-      const holder = panel.querySelector('[data-scene]');
-      const url = window.facelessStudies?.[panel.dataset.panel]?.url;
-      if (!active) {
-        holder.replaceChildren();
-        holder.hidden = true;
-      } else if (url && !holder.firstChild) {
-        const iframe = document.createElement('iframe');
-        iframe.title = panel.querySelector('h2').textContent + ' interactive animation';
-        iframe.src = url;
-        iframe.loading = 'eager';
-        holder.replaceChildren(iframe);
-        holder.hidden = false;
-        panel.querySelector('[data-status]').textContent = 'Interactive preview';
-      }
+      if (!active && panel.dataset.panel === 'markey') video.pause();
     }
     current = id;
     if (updateUrl && location.hash !== '#'+id) history.pushState(null, '', '#'+id);

@@ -7,7 +7,7 @@
 <meta name="description" content="The Faceless character animation studies by Maruco Why.">
 <title>The Faceless · Character Studies</title>
 <link rel="stylesheet" href="styles.css">
-<script src="studies.js" defer></script>
+
 <script src="showcase.js" defer></script>
 </head>
 <body>
@@ -25,29 +25,29 @@
 <button type="button" role="tab" id="tab-ash" aria-controls="study-ash" aria-selected="false" tabindex="-1" data-study="ash"><span>02</span> Ash</button>
 </div>
 <section class="study" role="tabpanel" id="study-markey" aria-labelledby="tab-markey" tabindex="0" data-panel="markey">
-<div class="seal" aria-hidden="true">
+<div class="portrait-stack"><div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M17 60q43-47 86 0-43 47-86 0Z"/><circle cx="60" cy="60" r="15"/><path d="M60 49 65 60 60 71 55 60Z M60 10V22 M60 98v12 M10 60h11 M99 60h11"/></svg>
-</div>
+</div><figure class="portrait"><img src="markey-portrait.webp" alt="Markey in a dark green hood, with emerald eyes and black eyeliner" width="360" height="440" decoding="async"><figcaption>MARKEY</figcaption></figure></div>
 <div class="details">
 <p class="overline">01 / THE GUILD ROGUE</p>
 <h2>Markey</h2>
 <p>He notices first. The rest is patience.</p>
 <ul aria-label="Studies in this scene" class="modes"><li>Watchful</li><li>At ease</li><li>Combat</li></ul>
-<p class="status" data-status>In development · Texture pass</p>
+<div class="study-actions"><button class="view" type="button" aria-controls="scene-markey" aria-expanded="false" data-view>View Markey</button><p class="status">Animation preview · Texture pass in progress</p></div>
 </div>
-<div class="scene" data-scene hidden></div>
+<div class="scene" id="scene-markey" data-scene hidden><div class="scene-head"><p class="overline">01 / MOTION STUDY</p><div class="clip-picker" role="group" aria-label="Markey animation mode"><button type="button" data-clip="watchful" aria-pressed="true">Watchful</button><button type="button" data-clip="at-ease" aria-pressed="false">At ease</button><button type="button" data-clip="combat" aria-pressed="false">Combat</button></div></div><video id="markey-player" controls muted loop playsinline preload="none" poster="markey-poster.webp" aria-label="Markey animation"></video><p class="status scene-caption" aria-live="polite" data-caption>Watchful · 10-second loop</p></div>
 </section>
 <section class="study ash" role="tabpanel" id="study-ash" aria-labelledby="tab-ash" tabindex="0" data-panel="ash" hidden>
-<div class="seal" aria-hidden="true">
+<div class="portrait-stack"><div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M60 23q4 29 35 37-31 8-35 37-4-29-35-37 31-8 35-37Z M60 43q2 12 16 17-14 5-16 17-2-12-16-17 14-5 16-17Z M83 29v14 M76 36h14 M37 77v14 M30 84h14"/></svg>
-</div>
+</div><figure class="portrait"><img src="ash-portrait.webp" alt="Ash with silver hair, curling horns and golden eyes" width="360" height="440" decoding="async"><figcaption>ASH</figcaption></figure></div>
 <div class="details">
 <p class="overline">02 / THE GUILD</p>
 <h2>Ash</h2>
 <p>A quieter study in expression and the weight of magic.</p>
-<p class="status" data-status>In development</p>
+<div class="study-actions"><button class="view" type="button" aria-controls="scene-ash" aria-expanded="false" data-view>View Ash</button><p class="status">Character art · Animation in development</p></div>
 </div>
-<div class="scene" data-scene hidden></div>
+<div class="scene" id="scene-ash" data-scene hidden><p class="overline ash-full-label">02 / CHARACTER ART</p><img class="ash-full" src="ash-study.webp" alt="Full-length Ash in a dark blue embroidered outfit, holding a glowing sphere" width="450" height="900" loading="lazy" decoding="async"><p class="status scene-caption">Illustration only · Animation in development</p></div>
 </section>
 <noscript><p>The character switcher requires JavaScript. Both studies are listed in the project README.</p></noscript>
 </main>
