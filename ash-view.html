@@ -244,7 +244,11 @@ for(const k of modes)$(k).onclick=()=>{
  for(const id of modes)pressed(id,k===id);
  $('motion-note').textContent=notes[k];
  const crossing=(k==='Combat')!==(mode==='Combat');
- if(crossing&&!paused&&!reducedSetting.matches){
+ if(bridge&&!paused&&!reducedSetting.matches){
+  // A second click turns the same movement around instead of resetting it to a pose.
+  const u=bridge.to==='Combat'?bridge.progress:1-bridge.progress;
+  bridge.to=k;bridge.progress=k==='Combat'?u:1-u;
+ }else if(crossing&&!paused&&!reducedSetting.matches){
   bridge={from:mode,to:k,progress:0};previous=null;blend=1;
  }else{
   bridge=null;
@@ -451,8 +455,7 @@ const STEP_IN=.14, LIFT=.30, PLANT=.55, SETTLE=.72, STEP_OUT=.956;
 const ramp01=(u,a,b)=>ease01((u-a)/(b-a));
 const bridgeContact=(camera,combat)=>camera.Y+(camera.geo.contacts[combat?0:1][1]-camera.geo.origin[1])*camera.scale;
 const stepFloor=(start,end,u)=>mix(bridgeContact(start,false),bridgeContact(end,true),ramp01(u,.12,PLANT));
-function stepLayout(W,u,start,end){
- const i=u<LIFT?0:u<PLANT?1:u<SETTLE?2:3;
+function stepLayout(W,u,start,end,i=u<LIFT?0:u<PLANT?1:u<SETTLE?2:3){
  const [l,top,w,h,horn,sole,foot,back]=steps[i];
  const travel=ramp01(u,.26,PLANT+.012);
  const ground=stepFloor(start,end,u);
@@ -547,6 +550,49 @@ function paintStep(ctx,W,H,u,gc,start,end){
   shade.addColorStop(0,'rgba(10,12,25,'+(.27+.20*weight)+')');shade.addColorStop(1,'rgba(10,12,25,0)');
   gc.fillStyle=shade;gc.fillRect(-1,-1,2,2);gc.restore();
  }
+}
+// Follow the gesture across the four painted breakdowns. The idle star
+// folds into a small spark, not a second fire effect over the combat spell.
+const stepHand=[[135,213],[734,151],[107,807],[658,834]];
+function stepHandAt(W,u,start,end,rigX,rigY){
+ const spot=i=>{
+  const a=stepLayout(W,u,start,end,i);
+  const [x,y]=stepHand[i], follow=stepFollow(u);
+  return [a.x+(x-a.l+follow[0]*a.w)*a.k,a.y+(y-a.top+follow[1]*a.h)*a.k,a.k];
+ };
+ const pair=(a,b,f)=>a.map((x,i)=>mix(x,b[i],f));
+ const entering=spot(0), landing=spot(3);
+ if(u<STEP_IN+.055)return pair([rigX,rigY-15*entering[2],entering[2]],entering,ramp01(u,STEP_IN-.04,STEP_IN+.055));
+ if(u>STEP_OUT-.07)return pair(landing,[rigX,rigY,landing[2]],ramp01(u,STEP_OUT-.07,STEP_OUT+.025));
+ for(const [i,cut] of [LIFT,PLANT,SETTLE].entries()){
+  if(u<cut-.045)return spot(i);
+  if(u<=cut+.045)return pair(spot(i),spot(i+1),ramp01(u,cut-.045,cut+.045));
+ }
+ return landing;
+}
+function paintGatheredStar(ctx,W,u,start,end,sx,sy,light){
+ const amount=ramp01(u,.11,.24)*(1-ramp01(u,.81,.94));
+ if(amount<.004)return;
+ const [x,y,k]=stepHandAt(W,u,start,end,sx,sy);
+ const size=Math.max(W*.005,k*9),warm=ramp01(u,.54,.81);
+ const rgb=[Math.round(mix(122,255,warm)),Math.round(mix(203,182,warm)),Math.round(mix(255,112,warm))].join(',');
+ ctx.save();ctx.translate(x,y);
+ ctx.globalCompositeOperation=light?'source-over':'lighter';
+ const bloom=ctx.createRadialGradient(0,0,0,0,0,size*4);
+ for(const [at,a] of [[0,.39],[.19,.27],[.48,.105],[1,0]])bloom.addColorStop(at,'rgba('+rgb+','+(a*amount)+')');
+ ctx.fillStyle=bloom;ctx.fillRect(-4*size,-4*size,8*size,8*size);
+ ctx.globalAlpha=.76*amount;ctx.fillStyle='rgb('+rgb+')';
+ ctx.beginPath();ctx.ellipse(0,0,.5*size,.34*size,-.32,0,Math.PI*2);ctx.fill();
+ ctx.globalAlpha=.82*amount;ctx.fillStyle=light?'#fff1cc':'#fff5e3';
+ ctx.beginPath();ctx.ellipse(0,0,.23*size,.16*size,-.32,0,Math.PI*2);ctx.fill();
+ for(let i=0;i<10;i++){
+  const angle=i*2.39996+.7*u,phase=(i*.17+u*1.38)%1;
+  const radius=size*(.7+phase*(1.65+1.4*warm));
+  ctx.globalAlpha=amount*(.15+.53*Math.sin(Math.PI*phase));
+  ctx.fillStyle=i%3===0?'#fff4de':'rgb('+rgb+')';
+  ctx.beginPath();ctx.arc(Math.cos(angle)*radius*(1+warm*.5),Math.sin(angle)*radius*.72-size*phase*.5,size*(.075+.10*(1-phase)),0,Math.PI*2);ctx.fill();
+ }
+ ctx.restore();
 }
 function paintPoseVeil(ctx,W,H,p,power,light){
  if(p==null||power<.005)return;
@@ -652,7 +698,8 @@ function frame(ms){
   if(!bridge)paintBlink(ctx,combat,X,Y,scale);
   if(magic&&stepAlpha<.999)paintMagic(ctx,sx,sy,unit,time,combat,spellFade);
   if(stepAlpha>.001)paintStep(ctx,W,H,u,gc,start,end);
-  if(!hidden.has('magic'))paintPoseVeil(ctx,W,H,p,canStep?Math.max(handoff,.38*transition):transition,light);
+  if(!hidden.has('magic'))paintPoseVeil(ctx,W,H,p,canStep?Math.max(handoff,.23*transition):transition,light);
+  if(canStep&&magic)paintGatheredStar(ctx,W,u,start,end,sx,sy,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
    for(const j of joints){const p=j.b.name==='C_leftFoot'?byName.C_leftKnee:byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
