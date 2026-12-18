@@ -35,6 +35,9 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 @media(max-width:600px){.study{grid-template-columns:minmax(79px,31%) minmax(0,1fr);column-gap:17px}.portrait-stack .seal{width:33px;height:33px;right:-8px;top:-8px;padding:3px}.portrait{padding:4px}.portrait figcaption{font-size:.46rem;letter-spacing:.1em}.details h2{font-size:clamp(2.5rem,10vw,4rem)}.status{font-size:.7rem}.study-actions{margin-top:.7rem}.scene{margin-left:-5px;margin-right:-5px}.scene video,.ash-full{max-height:none}.modes{gap:3px}.modes li{font-size:.62rem}}
 
 .portrait-stack .portrait{grid-row:1;padding:0;border:0;background:transparent;box-shadow:none}.portrait-stack .portrait img{aspect-ratio:auto;background:transparent;object-fit:contain}.portrait-stack .seal{position:relative;top:auto;right:auto;grid-row:2;width:42px;height:42px;margin:5px auto 0;background:transparent}@media(max-width:600px){.portrait-stack .seal{width:30px;height:30px}}
+.study{position:relative;isolation:isolate;overflow:hidden}.study>.seal{position:absolute;pointer-events:none;z-index:-1;right:clamp(-22px,2vw,24px);top:10px;width:clamp(210px,32vw,395px);height:auto;opacity:.19;color:#e2bd7b}.study.ash>.seal{color:#d4b7ec;opacity:.2}.study>.seal svg{width:100%;height:auto}.details{position:relative;z-index:1}.portrait-stack{width:100%;max-width:258px;justify-self:center}.portrait-stack .portrait{width:100%;margin:0}.shared-portrait{display:block;width:100%;height:auto;aspect-ratio:504/512;filter:drop-shadow(0 8px 14px #04090bc2)}.portrait-stack .portrait figcaption{padding-top:9px;color:var(--gold)}.scene{position:relative;z-index:1}.scene-kicker{padding-bottom:.75em}.scene iframe{margin:0;height:700px;background:#0a161c;border:1px solid var(--line)}
+@media(max-width:760px){.scene iframe{height:805px}.study>.seal{right:-18px;top:10px;width:min(54vw,280px);opacity:.14}.study.ash>.seal{opacity:.15}}
+@media(max-width:420px){.scene iframe{height:825px}.study>.seal{right:-35px;top:10px;width:205px}}
 </style>
 
 
@@ -54,24 +57,24 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <button type="button" role="tab" id="tab-ash" aria-controls="study-ash" aria-selected="false" tabindex="-1" data-study="ash"><span>02</span> Ash</button>
 </div>
 <section class="study" role="tabpanel" id="study-markey" aria-labelledby="tab-markey" tabindex="0" data-panel="markey">
-<div class="portrait-stack"><div class="seal" aria-hidden="true">
+<div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M17 60q43-47 86 0-43 47-86 0Z"/><circle cx="60" cy="60" r="15"/><path d="M60 49 65 60 60 71 55 60Z M60 10V22 M60 98v12 M10 60h11 M99 60h11"/></svg>
-</div><figure class="portrait"><img src="markey-portrait.webp?v=chapter-3" alt="Markey in his ornate framed portrait from Chapter III" width="504" height="512" decoding="async"><figcaption>MARKEY</figcaption></figure></div>
+</div><div class="portrait-stack"><figure class="portrait"><svg class="shared-portrait" viewBox="0 0 504 512" width="504" height="512" role="img" aria-label="Markey framed portrait"><defs><clipPath id="markey-window"><path d="M 63 89 H441 V440 H63 Z"/></clipPath><clipPath id="markey-outer"><path clip-rule="evenodd" d="M0 0H504V512H0Z M 63 89 H441 V440 H63 Z"/></clipPath><linearGradient id="markey-lip" x2="0" y2="1"><stop stop-color="#c79762"/><stop offset=".5" stop-color="#54402b"/><stop offset="1" stop-color="#cfae73"/></linearGradient></defs><g clip-path="url(#markey-window)"><image href="markey-portrait.webp?v=chapter-3" width="504" height="512" preserveAspectRatio="none"/></g><g clip-path="url(#markey-outer)"><image href="markey-portrait.webp?v=chapter-3" width="504" height="512" preserveAspectRatio="none"/></g><path d="M 63 89 H441 V440 H63 Z" fill="none" stroke="url(#markey-lip)" stroke-width="2" opacity=".82"/></svg><figcaption>MARKEY</figcaption></figure></div>
 <div class="details">
 <p class="overline">01 / THE GUILD ROGUE</p>
 <h2>Markey</h2>
 <p>He notices first. The rest is patience.</p>
 <ul aria-label="Studies in this scene" class="modes"><li>Watchful</li><li>At ease</li><li>Combat</li></ul>
-<div class="study-actions"><button class="view" type="button" aria-controls="scene-markey" aria-expanded="false" data-view>View Markey</button><p class="status">Animation preview · Texture pass in progress</p></div>
+<div class="study-actions"><button class="view" type="button" aria-controls="scene-markey" aria-expanded="false" data-view>View Markey</button><p class="status">Interactive rig · Texture pass in progress</p></div>
 </div>
-<div class="scene" id="scene-markey" data-scene hidden><div class="scene-head"><p class="overline">01 / MOTION STUDY</p><div class="clip-picker" role="group" aria-label="Markey animation mode"><button type="button" data-clip="watchful" aria-pressed="true">Watchful</button><button type="button" data-clip="at-ease" aria-pressed="false">At ease</button><button type="button" data-clip="combat" aria-pressed="false">Combat</button></div></div><video id="markey-player" controls muted loop playsinline preload="none" poster="markey-poster.webp" aria-label="Markey animation"></video><p class="status scene-caption" aria-live="polite" data-caption>Watchful · 10-second loop</p></div>
+<div class="scene" id="scene-markey" data-scene data-viewer="markey-view.html?v=rig-1" hidden><p class="overline scene-kicker">01 / INTERACTIVE RIG</p><div data-viewer-mount></div><noscript><p>Enable JavaScript to explore the rig.</p></noscript></div>
 </section>
 <section class="study ash" role="tabpanel" id="study-ash" aria-labelledby="tab-ash" tabindex="0" data-panel="ash" hidden>
-<div class="portrait-stack"><div class="seal" aria-hidden="true">
+<div class="seal" aria-hidden="true">
 <svg viewBox="0 0 120 120" fill="none"><circle cx="60" cy="60" r="54"/><circle cx="60" cy="60" r="46" stroke-dasharray="1 6"/><path d="M60 23q4 29 35 37-31 8-35 37-4-29-35-37 31-8 35-37Z M60 43q2 12 16 17-14 5-16 17-2-12-16-17 14-5 16-17Z M83 29v14 M76 36h14 M37 77v14 M30 84h14"/></svg>
-</div><figure class="portrait"><img src="ash-portrait.webp?v=chapter-3" alt="Ash in her ornate framed portrait from Chapter III" width="454" height="500" decoding="async"><figcaption>ASH</figcaption></figure></div>
+</div><div class="portrait-stack"><figure class="portrait"><svg class="shared-portrait" viewBox="0 0 504 512" width="504" height="512" role="img" aria-label="Ash framed portrait"><defs><clipPath id="ash-window"><path d="M 63 89 H441 V440 H63 Z"/></clipPath><clipPath id="ash-outer"><path clip-rule="evenodd" d="M0 0H504V512H0Z M 63 89 H441 V440 H63 Z"/></clipPath><linearGradient id="ash-lip" x2="0" y2="1"><stop stop-color="#c79762"/><stop offset=".5" stop-color="#54402b"/><stop offset="1" stop-color="#cfae73"/></linearGradient></defs><g clip-path="url(#ash-window)"><image href="ash-portrait.webp?v=chapter-3" x="-24" y="-56" width="549.34" height="605" preserveAspectRatio="none"/></g><g clip-path="url(#ash-outer)"><image href="markey-portrait.webp?v=chapter-3" width="504" height="512" preserveAspectRatio="none"/></g><path d="M 63 89 H441 V440 H63 Z" fill="none" stroke="url(#ash-lip)" stroke-width="2" opacity=".82"/></svg><figcaption>ASH</figcaption></figure></div>
 <div class="details">
-<p class="overline">02 / THE GUILD</p>
+<p class="overline">02 / THE GUILD WIZARD</p>
 <h2>Ash</h2>
 <p>A quieter study in expression and the weight of magic.</p>
 <div class="study-actions"><button class="view" type="button" aria-controls="scene-ash" aria-expanded="false" data-view>View Ash</button><p class="status">Character art · Animation in development</p></div>
@@ -86,71 +89,44 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 (() => {
   const tabs = [...document.querySelectorAll('[data-study]')];
   const panels = [...document.querySelectorAll('[data-panel]')];
-  const idFromHash = () => tabs.some(t => '#'+t.dataset.study === location.hash) ? location.hash.slice(1) : 'markey';
   let current;
-  const video = document.querySelector('#markey-player');
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const clipButtons = [...document.querySelectorAll('[data-clip]')];
-  const caption = document.querySelector('[data-caption]');
-  let mode = 'watchful';
-  const names = {watchful:'Watchful','at-ease':'At ease',combat:'Combat'};
-  function cue(clip, play) {
-    if (!names[clip]) return;
-    mode = clip;
-    const url = 'markey-'+clip+'.mp4';
-    if (video.getAttribute('src') !== url) { video.src = url; video.load(); }
-    clipButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.clip === mode)));
-    caption.textContent = names[clip]+' · 10-second loop';
-    if (play && !reduced.matches) video.play().catch(() => {});
-  }
-  for (const panel of panels) {
+  function setView(panel, open, scroll) {
     const button = panel.querySelector('[data-view]'), scene = panel.querySelector('[data-scene]');
     const name = panel.querySelector('h2').textContent;
-    button.addEventListener('click', () => {
-      const open = scene.hidden;
-      scene.hidden = !open;
-      button.setAttribute('aria-expanded', String(open));
-      button.textContent = (open ? 'Hide ' : 'View ') + name;
-      if (panel.dataset.panel === 'markey') { if (open) cue(mode,true); else video.pause(); }
-      if (open) scene.scrollIntoView({block:'nearest'});
-    });
+    const mount = scene.querySelector('[data-viewer-mount]');
+    scene.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = (open ? 'Hide ' : 'View ') + name;
+    if (mount) {
+      if (!open) mount.replaceChildren();
+      else if (!mount.firstChild) {
+        const viewer = document.createElement('iframe');
+        viewer.title = 'Markey interactive rig: motion, bones and layers';
+        viewer.setAttribute('sandbox','allow-scripts');
+        viewer.src = scene.dataset.viewer;
+        mount.append(viewer);
+      }
+    }
+    if (open && scroll) scene.scrollIntoView({block:'nearest'});
   }
-  clipButtons.forEach(b => b.addEventListener('click', () => cue(b.dataset.clip,true)));
-  video.addEventListener('error', () => {caption.textContent = 'This clip could not load. Try another mode, or reload the page.';});
-  function select(id, updateUrl = false) {
+  function select(id, updateUrl) {
     if (!tabs.some(t => t.dataset.study === id)) id = 'markey';
-    for (const tab of tabs) {
-      const active = tab.dataset.study === id;
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-    }
-    for (const panel of panels) {
-      const active = panel.dataset.panel === id;
-      panel.hidden = !active;
-      if (!active && panel.dataset.panel === 'markey') video.pause();
-    }
+    tabs.forEach(t => { const active = t.dataset.study === id; t.setAttribute('aria-selected', String(active));t.tabIndex = active ? 0 : -1; });
+    panels.forEach(p => { const active = p.dataset.panel === id; p.hidden = !active; if (!active) setView(p,false,false); });
     current = id;
-    if (updateUrl && location.hash !== '#'+id) history.pushState(null, '', '#'+id);
+    if (updateUrl && location.hash !== '#'+id) history.pushState(null,'','#'+id);
   }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab.dataset.study, true));
-    tab.addEventListener('keydown', event => {
-      let next = i;
-      if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
-      else if (event.key === 'ArrowLeft') next = (i + tabs.length - 1) % tabs.length;
-      else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = tabs.length - 1;
-      else return;
-      event.preventDefault();
-      select(tabs[next].dataset.study, true);
-      tabs[next].focus();
+  for (const p of panels) p.querySelector('[data-view]').addEventListener('click', () => setView(p,p.querySelector('[data-scene]').hidden,true));
+  tabs.forEach((t,i) => {
+    t.addEventListener('click', () => select(t.dataset.study,true));
+    t.addEventListener('keydown', e => {
+      const n = e.key === 'ArrowRight' ? (i+1)%tabs.length : e.key === 'ArrowLeft' ? (i+tabs.length-1)%tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : -1;
+      if (n < 0) return; e.preventDefault(); select(tabs[n].dataset.study,true); tabs[n].focus();
     });
   });
-  function sync() { const id = idFromHash(); if (id !== current) select(id); }
-  window.addEventListener('hashchange', sync);
-  window.addEventListener('popstate', sync);
-  select(idFromHash());
-})();
-</script>
+  const fromHash=()=>tabs.some(t=>'#'+t.dataset.study===location.hash)?location.hash.slice(1):'markey';
+  const sync=()=>{const id=fromHash(); if(id!==current) select(id,false);};
+  window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);select(fromHash(),false);
+})();</script>
 </body>
 </html>
