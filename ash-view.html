@@ -432,10 +432,14 @@ function vapor(x,y){
 // Four painted breakdowns, shared in reverse by the recovery step.
 // Atlas rectangles have unequal gutters around the extended hand and cape.
 // [left, top, width, height, horns, sole, left boot, right boot]
-const stepAtlas=new Image();
+let stepAtlas=new Image(),stepsReady=false,stepOnGpu=true;
+stepAtlas.crossOrigin='anonymous';
 stepAtlas.src='ash-steps.png';
-let stepsReady=false;
-stepAtlas.decode().then(()=>{stepsReady=true;queue()}).catch(()=>console.warn('Ash step atlas unavailable'));
+stepAtlas.decode().catch(()=>{
+ // Sandbox-safe texture on Pages, plain 2D fallback for local static mirrors.
+ stepOnGpu=false;
+ stepAtlas=new Image();stepAtlas.src='ash-steps.png';return stepAtlas.decode();
+}).then(()=>{stepsReady=true;queue()}).catch(()=>console.warn('Ash step atlas unavailable'));
 const steps=[
  [57,0,493,628,8,624,183,352],
  [676,0,522,630,12,626,776,926],
@@ -443,29 +447,95 @@ const steps=[
  [598,648,656,592,684,1214,650,1187]
 ];
 const mix=(a,b,v)=>a+(b-a)*v;
-function stepCamera(u){return ease01((u-.12)/.78);}
-function paintStep(c,W,H,u,opacity,gc,start,end){
- const travel=stepCamera(u);
- const i=u<.31?0:u<.5?1:u<.68?2:3;
+const STEP_IN=.14, LIFT=.30, PLANT=.55, SETTLE=.72, STEP_OUT=.956;
+const ramp01=(u,a,b)=>ease01((u-a)/(b-a));
+const bridgeContact=(camera,combat)=>camera.Y+(camera.geo.contacts[combat?0:1][1]-camera.geo.origin[1])*camera.scale;
+const stepFloor=(start,end,u)=>mix(bridgeContact(start,false),bridgeContact(end,true),ramp01(u,.12,PLANT));
+function stepLayout(W,u,start,end){
+ const i=u<LIFT?0:u<PLANT?1:u<SETTLE?2:3;
  const [l,top,w,h,horn,sole,foot,back]=steps[i];
- const ground=mix(start.floor,end.floor,travel);
- const height=mix(start.scale*1445,end.scale*978,travel);
- const k=Math.min(height/(sole-horn),W*.94/w);
- const target=mix(start.X+(301-455)*start.scale,end.X+(164-682)*end.scale,[0,.18,.97,1][i]);
- const support=start.X+(622-455)*start.scale;
- let x=i<2?support-(back-l)*k:target-(foot-l)*k;
- x=Math.max(0,Math.min(W-w*k,x));
- const y=ground-(sole-top)*k;
- c.save();c.globalAlpha=opacity;c.imageSmoothingQuality='high';
- gc.save();gc.globalAlpha=opacity;
+ const travel=ramp01(u,.26,PLANT+.012);
+ const ground=stepFloor(start,end,u);
+ const bodyHeight=end.scale*978;
+ const height=i<2?mix(start.scale*1445,bodyHeight*1.17,travel):bodyHeight*(1+.15*(1-ramp01(u,PLANT,.90)));
+ // Match the painted contact to the actual rig contact, not the sprite's bounds.
+ const [sx]=start.geo.contacts[1], [fx]=end.geo.contacts[0];
+ const isPlanted=i>=2;
+ const rear=start.X+(sx-start.geo.origin[0])*start.scale;
+ const support=mix(rear,Math.min(rear,W*.55),ramp01(u,STEP_IN,LIFT+.045));
+ const anchor=isPlanted?end.X+(fx-end.geo.origin[0])*end.scale:support;
+ const mark=(isPlanted?foot:back)-l;
+ const margin=W*.014;
+ const k=Math.min(height/(sole-horn),(ground-W*.018)/(sole-top),W*.94/w,(W-margin-anchor)/Math.max(1,w-mark),(anchor-margin)/Math.max(1,mark));
+ return {i,l,top,w,h,foot,back,k,x:anchor-mark*k,y:ground-(sole-top)*k,ground};
+}
+let stepRenderer;
+function makeStepRenderer(){
+ const fx=`
+ precision mediump float;
+ uniform sampler2D atlas;
+ uniform vec2 viewport,atlasSize;
+ uniform vec4 rect,region,follow;
+ void main(){
+  vec2 q=(vec2(gl_FragCoord.x,viewport.y-gl_FragCoord.y)-rect.xy)/rect.zw;
+  if(q.x<-.12||q.x>1.12||q.y<-.12||q.y>1.12)discard;
+  // Counter-motion through the ribcage starts after contact. The cape's outer
+  // third follows later, while the bottom (both boot soles) is untouched.
+  float core=1.-smoothstep(.58,.94,q.y);
+  float cape=smoothstep(.51,.87,q.x)*smoothstep(.16,.41,q.y)*(1.-smoothstep(.72,.94,q.y));
+  q.x-=follow.x*core+follow.z*cape;
+  q.y-=follow.y*core+follow.w*cape;
+  if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))discard;
+  vec2 sampleAt=clamp(q*region.zw,vec2(.5),region.zw-vec2(.5));
+  gl_FragColor=texture2D(atlas,(region.xy+sampleAt)/atlasSize);
+ }`;
+ const shader=gl.createProgram();
+ for(const [kind,source] of [[gl.VERTEX_SHADER,'attribute vec2 pt;void main(){ gl_Position=vec4(pt,0.,1.); }'],[gl.FRAGMENT_SHADER,fx]]){
+  const id=gl.createShader(kind);gl.shaderSource(id,source);gl.compileShader(id);
+  if(!gl.getShaderParameter(id,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(id));
+  gl.attachShader(shader,id);gl.deleteShader(id);
+ }
+ gl.bindAttribLocation(shader,0,'pt');gl.linkProgram(shader);
+ if(!gl.getProgramParameter(shader,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shader));
+ const uniforms=Object.fromEntries(['viewport','atlasSize','rect','region','follow'].map(name=>[name,gl.getUniformLocation(shader,name)]));
+ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ return {shader,uniforms,buf,tex:texture(stepAtlas)};
+}
+function stepFollow(u){
+ const body=ramp01(u,PLANT,.675)*(1-ramp01(u,.70,.82));
+ const cape=ramp01(u,.66,.82)*(1-ramp01(u,.83,STEP_OUT));
+ const recoil=ramp01(u,.80,.875)*(1-ramp01(u,.886,STEP_OUT));
+ return [-.032*body+.008*recoil,.020*body-.003*recoil,.062*cape-.016*recoil,-.033*cape+.007*recoil];
+}
+function paintStep(ctx,W,H,u,gc,start,end){
+ const {i,l,top,w,h,foot,back,k,x,y,ground}=stepLayout(W,u,start,end);
+ const follow=stepFollow(u);
+ try{
+  if(stepOnGpu)stepRenderer??=makeStepRenderer();
+ }catch(error){
+  // Keep the original artwork usable even on a GPU that rejected this shader.
+  stepOnGpu=false;
+  console.warn('Ash step shader unavailable',error);
+ }
+ if(stepRenderer){
+  const {shader,uniforms:v,buf,tex}=stepRenderer;
+  gl.useProgram(shader);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  gl.uniform2f(v.viewport,W,H);gl.uniform2f(v.atlasSize,stepAtlas.naturalWidth,stepAtlas.naturalHeight);
+  gl.uniform4f(v.rect,x,y,w*k,h*k);gl.uniform4f(v.region,l,top,w,h);
+  gl.uniform4f(v.follow,...follow);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(program);
+ }else{
+  ctx.drawImage(stepAtlas,l,top,w,h,x,y,w*k,h*k);
+ }
  for(const fx of i===1?[back]:[foot,back]){
-  gc.save();gc.translate(x+(fx-l)*k,ground+2*k);gc.scale(49*k,6*k);
+  gc.save();gc.translate(x+(fx-l)*k,ground+2*k);
+  const weight=fx===foot&&i>=2?ramp01(u,PLANT-.02,.64):1;
+  gc.scale((42+12*weight)*k,(5+1.2*weight)*k);
   const shade=gc.createRadialGradient(0,0,0,0,0,1);
-  shade.addColorStop(0,'rgba(10,12,25,.43)');shade.addColorStop(1,'rgba(10,12,25,0)');
+  shade.addColorStop(0,'rgba(10,12,25,'+(.27+.20*weight)+')');shade.addColorStop(1,'rgba(10,12,25,0)');
   gc.fillStyle=shade;gc.fillRect(-1,-1,2,2);gc.restore();
  }
- gc.restore();
- c.drawImage(stepAtlas,l,top,w,h,x,y,w*k,h*k);c.restore();
 }
 function paintPoseVeil(ctx,W,H,p,power,light){
  if(p==null||power<.005)return;
@@ -509,7 +579,7 @@ function frame(ms){
   if(!paused){
    time=(time+dt)%globalStandingGeometry.duration;
    if(bridge){
-    bridge.progress=Math.min(1,bridge.progress+dt/.46);
+    bridge.progress=Math.min(1,bridge.progress+dt/(stepsReady?(bridge.to==='Combat'?.67:.59):.46));
     if(bridge.progress>=.5&&mode!==bridge.to){mode=bridge.to;time=0;previous=null;blend=1;}
     if(bridge.progress===1)bridge=null;
    }
@@ -524,15 +594,15 @@ function frame(ms){
   const canStep=bridge&&stepsReady&&!bones&&
    !['hair','figure','cloak','castingArm','eyes'].some(key=>hidden.has(key));
   // Keep a single solid silhouette rather than cross-fading different heads and hands.
-  const stepAlpha=canStep&&u>=.16&&u<.855?1:0;
-  const handoff=canStep?.35*Math.max(0,1-Math.min(Math.abs(u-.16),Math.abs(u-.855))/.10):0;
+  const stepAlpha=canStep&&u>=STEP_IN&&u<STEP_OUT?1:0;
+  const handoff=canStep?.35*Math.max(0,1-Math.min(Math.abs(u-STEP_IN),Math.abs(u-STEP_OUT))/.10):0;
   const start=canStep?projector(false,W,H):null,end=canStep?projector(true,W,H):null;
   const conceal=p==null||hidden.has('magic')||canStep?0:.61*ease01((transition-.82)/.18);
   let {scale,X,Y}=base;
   // All the painted breakdowns and both rigs use the same traveling floor.
   // Standalone poses retain their original framing.
-  if(canStep)Y+=mix(start.floor,end.floor,stepCamera(u))-base.floor;
-  art.style.opacity=String((1-conceal)*(1-stepAlpha));
+  if(canStep)Y+=stepFloor(start,end,u)-bridgeContact(base,combat);
+  art.style.opacity=String(1-conceal);
   container.dataset.transition=p==null?'':p.toFixed(3);
   gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,combat?combatTex:tex);
   const palm=byName[combat?'C_palm':'palm'],sx=X+palm.x*scale,sy=Y-palm.y*scale;
@@ -541,7 +611,7 @@ function frame(ms){
   const spellFade=canStep?Math.max(stepAlpha,.58*transition):transition;
   const intensity=combat?ease01((time-.45)/2.38)*(1-ease01((time-4.52)/1.34))*(.64+.11*Math.sin(time*13)+.52*Math.exp(-(((time-3.22)/.17)**2))):-.46-.07*Math.sin(time*1.256637);
   gl.uniform4f(sourceUniform,sx-unit*(combat?28:9),H-sy+unit*(combat?20:49),1/(unit*(combat?136:82)),magic?intensity*(1-spellFade):0);
-  for(const p of parts){
+  if(!stepAlpha)for(const p of parts){
    if(p.name.startsWith('C_')!==combat||hidden.has(combat?p.name.slice(2):p.name))continue;
    let k=0;
    for(const links of p.links){
@@ -570,7 +640,7 @@ function frame(ms){
   gc.restore();
   if(!bridge)paintBlink(ctx,combat,X,Y,scale);
   if(magic&&stepAlpha<.999)paintMagic(ctx,sx,sy,unit,time,combat,spellFade);
-  if(stepAlpha>.001)paintStep(ctx,W,H,u,stepAlpha,gc,start,end);
+  if(stepAlpha>.001)paintStep(ctx,W,H,u,gc,start,end);
   if(!hidden.has('magic'))paintPoseVeil(ctx,W,H,p,canStep?Math.max(handoff,.38*transition):transition,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
