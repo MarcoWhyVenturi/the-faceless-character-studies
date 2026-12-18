@@ -6,9 +6,36 @@
 <meta name="theme-color" content="#0b151b">
 <meta name="description" content="The Faceless character animation studies by Maruco Why.">
 <title>The Faceless · Character Studies</title>
-<link rel="stylesheet" href="styles.css">
+<style>*{box-sizing:border-box}[hidden]{display:none!important}:root{color-scheme:dark;--ink:#efe8da;--muted:#adc1c4;--gold:#e2bd7b;--line:#dfc18831;font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 77% 11%,#263d46 0%,#142831 27%,#0a161c 66%);min-height:100vh}
+.shell{max-width:1200px;margin:auto;padding:0 clamp(18px,5vw,70px)}
+.brand,footer{display:flex;justify-content:space-between;gap:18px;align-items:center;padding:24px 0;color:var(--gold);border-bottom:1px solid var(--line);letter-spacing:.18em;font-size:.72rem}
+.brand span:first-child{font-family:Georgia,serif;font-size:1rem}
+.hero{padding:clamp(28px,6.6vw,92px) 0 32px}.overline{color:var(--gold);font-size:.69rem;letter-spacing:.23em;text-transform:uppercase;margin:0}
+h1,h2{font-family:Georgia,serif;font-weight:400;letter-spacing:-.045em;margin:.1em 0;line-height:.92}
+h1{font-size:clamp(3.8rem,9vw,8.5rem)}h1 em{font-weight:400;color:var(--gold)}
+.lede{font-size:clamp(1rem,2vw,1.2rem);color:var(--muted);max-width:38ch;margin:20px 0 0}
+.tabs{display:flex;gap:8px;padding-top:4px;border-bottom:1px solid var(--line)}
+.tabs button{color:var(--muted);background:transparent;border:1px solid transparent;border-bottom:0;padding:12px 18px;min-height:46px;text-align:left;font:inherit;cursor:pointer}
+.tabs button span{font: .67rem monospace;letter-spacing:.15em;margin-right:.45rem}
+.tabs button[aria-selected=true]{background:#243c46;color:var(--ink);border-color:var(--line)}
+.tabs button:hover{color:var(--gold)}
+.study{min-height:265px;display:grid;grid-template-columns:minmax(125px,32%) 1fr;align-items:center;column-gap:clamp(14px,4vw,50px);padding:clamp(18px,4vw,42px);background:linear-gradient(116deg,#243b4694,#0e1d25b5 62%);border:1px solid var(--line);border-top:0}
+.study.ash{background:linear-gradient(116deg,#3c345288,#171b2bb5 62%);--gold:#dcc5f2}
+.seal{color:#e2bd7bad;width:clamp(96px,17vw,164px);justify-self:center}.ash .seal{color:#dcc5f2b0}
+.seal svg{display:block;width:100%;stroke:currentColor;stroke-width:1}
+h2{font-size:clamp(3rem,6vw,5.5rem)}.details>p:not(.overline):not(.status){color:#c9d6d9;margin:.65em 0}.modes{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0;gap:.43rem}.modes li{color:var(--muted);border:1px solid var(--line);padding:.18em .54em;font-size:.75rem}
+.status{font-size:.75rem;letter-spacing:.08em;margin:.9rem 0 0;color:var(--gold)}.scene{grid-column:1/-1;margin-top:1.4rem}.scene iframe{width:100%;height:690px;display:block;border:1px solid var(--line);background:#0a171d}
+footer{margin:30px 0 0;border-top:1px solid var(--line);border-bottom:0;color:var(--muted);letter-spacing:.05em}
+a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-visible,[role=tabpanel]:focus-visible{outline:2px solid var(--gold);outline-offset:3px}.skip{position:absolute;top:10px;left:12px;transform:translateY(-180%)}.skip:focus{transform:none;background:#0a161c;padding:.5rem;z-index:1}
+@media(max-width:600px){.brand,footer{flex-wrap:wrap;gap:6px;padding:16px 0}.study{grid-template-columns:75px 1fr;min-height:220px}.seal{width:68px}.scene iframe{height:790px}.hero{padding-bottom:22px}.tabs button{min-width:108px}}
 
-<script src="showcase.js" defer></script>
+.portrait-stack{display:grid;place-items:center;position:relative;justify-self:stretch;max-width:258px;width:100%}.portrait{width:100%;margin:0;position:relative;padding:8px;border:1px solid #c79c567f;background:#14232a;box-shadow:0 12px 34px #05090c7f,inset 0 0 0 3px #091319}.portrait img{display:block;width:100%;height:auto;aspect-ratio:360/440;background:#0a161c}.portrait figcaption{text-align:center;padding:7px 2px 1px;color:var(--gold);font-size:.58rem;letter-spacing:.2em}.portrait-stack .seal{position:absolute;z-index:1;right:-14px;top:-14px;width:56px;height:56px;padding:5px;border:1px solid #b5884e88;border-radius:50%;background:#142832;color:var(--gold)}.ash .portrait-stack .seal{background:#292137;border-color:#ab8fba9f}.ash .portrait{border-color:#c0a2d477;background:#201c2a}
+.study-actions{margin-top:1.2rem}.view,.clip-picker button{cursor:pointer;font:inherit;border:1px solid var(--gold);color:#13232a;background:var(--gold);border-radius:2px;padding:.55em 1em;min-height:44px}.view:hover{filter:brightness(1.12)}.view[aria-expanded=true]{background:transparent;color:var(--gold)}.scene{background:#0c191f;border:1px solid var(--line);padding:clamp(10px,3vw,25px);margin-top:clamp(15px,4vw,38px)}.scene-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.clip-picker{display:flex;gap:5px;flex-wrap:wrap}.clip-picker button{color:var(--muted);background:#0c181e;border-color:var(--line);text-align:center;padding:.42em .63em;font-size:.875rem}.clip-picker button[aria-pressed=true]{background:var(--gold);color:#13232a}.scene video{display:block;width:min(100%,630px);max-height:74vh;aspect-ratio:4/5;height:auto;object-fit:contain;margin:auto;background:#0f2029}.scene-caption{text-align:center}.ash-full-label{margin-bottom:14px}.ash-full{display:block;width:min(100%,400px);height:auto;max-height:72vh;object-fit:contain;margin:auto;background:radial-gradient(ellipse at 52% 42%,#342947,#151c2a 70%)}
+@media(max-width:600px){.study{grid-template-columns:minmax(79px,31%) minmax(0,1fr);column-gap:17px}.portrait-stack .seal{width:33px;height:33px;right:-8px;top:-8px;padding:3px}.portrait{padding:4px}.portrait figcaption{font-size:.46rem;letter-spacing:.1em}.details h2{font-size:clamp(2.5rem,10vw,4rem)}.status{font-size:.7rem}.study-actions{margin-top:.7rem}.scene{margin-left:-5px;margin-right:-5px}.scene video,.ash-full{max-height:none}.modes{gap:3px}.modes li{font-size:.62rem}}
+</style>
+
+
 </head>
 <body>
 <a class="skip" href="#studies">Skip to character studies</a>
@@ -53,5 +80,75 @@
 </main>
 <footer><span>Original campaign &amp; characters · Maruco Why</span><a href="https://github.com/MarcoWhyVenturi/the-faceless-character-studies">Project on GitHub ↗</a></footer>
 </div>
+<script>'use strict';
+(() => {
+  const tabs = [...document.querySelectorAll('[data-study]')];
+  const panels = [...document.querySelectorAll('[data-panel]')];
+  const idFromHash = () => tabs.some(t => '#'+t.dataset.study === location.hash) ? location.hash.slice(1) : 'markey';
+  let current;
+  const video = document.querySelector('#markey-player');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const clipButtons = [...document.querySelectorAll('[data-clip]')];
+  const caption = document.querySelector('[data-caption]');
+  let mode = 'watchful';
+  const names = {watchful:'Watchful','at-ease':'At ease',combat:'Combat'};
+  function cue(clip, play) {
+    if (!names[clip]) return;
+    mode = clip;
+    const url = 'markey-'+clip+'.mp4';
+    if (video.getAttribute('src') !== url) { video.src = url; video.load(); }
+    clipButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.clip === mode)));
+    caption.textContent = names[clip]+' · 10-second loop';
+    if (play && !reduced.matches) video.play().catch(() => {});
+  }
+  for (const panel of panels) {
+    const button = panel.querySelector('[data-view]'), scene = panel.querySelector('[data-scene]');
+    const name = panel.querySelector('h2').textContent;
+    button.addEventListener('click', () => {
+      const open = scene.hidden;
+      scene.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = (open ? 'Hide ' : 'View ') + name;
+      if (panel.dataset.panel === 'markey') { if (open) cue(mode,true); else video.pause(); }
+      if (open) scene.scrollIntoView({block:'nearest'});
+    });
+  }
+  clipButtons.forEach(b => b.addEventListener('click', () => cue(b.dataset.clip,true)));
+  video.addEventListener('error', () => {caption.textContent = 'This clip could not load. Try another mode, or reload the page.';});
+  function select(id, updateUrl = false) {
+    if (!tabs.some(t => t.dataset.study === id)) id = 'markey';
+    for (const tab of tabs) {
+      const active = tab.dataset.study === id;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+    }
+    for (const panel of panels) {
+      const active = panel.dataset.panel === id;
+      panel.hidden = !active;
+      if (!active && panel.dataset.panel === 'markey') video.pause();
+    }
+    current = id;
+    if (updateUrl && location.hash !== '#'+id) history.pushState(null, '', '#'+id);
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab.dataset.study, true));
+    tab.addEventListener('keydown', event => {
+      let next = i;
+      if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') next = (i + tabs.length - 1) % tabs.length;
+      else if (event.key === 'Home') next = 0;
+      else if (event.key === 'End') next = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      select(tabs[next].dataset.study, true);
+      tabs[next].focus();
+    });
+  });
+  function sync() { const id = idFromHash(); if (id !== current) select(id); }
+  window.addEventListener('hashchange', sync);
+  window.addEventListener('popstate', sync);
+  select(idFromHash());
+})();
+</script>
 </body>
 </html>
