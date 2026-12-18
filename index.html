@@ -40,7 +40,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 @media(max-width:420px){.scene iframe{height:825px}.study>.seal{right:-35px;top:10px;width:205px}}
 
 .ash-full{width:min(100%,980px);max-height:none;aspect-ratio:3/2;background:#071820;border:1px solid var(--line)}
-</style>
+#scene-ash iframe{border:0;height:clamp(320px,68vw,790px);background:transparent}.ash-illustration{margin-top:17px}.ash-illustration summary{cursor:pointer;color:var(--gold);margin-bottom:12px}</style>
 
 
 </head>
@@ -69,7 +69,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <ul aria-label="Studies in this scene" class="modes"><li>Watchful</li><li>At ease</li><li>Combat</li></ul>
 <div class="study-actions"><button class="view" type="button" aria-controls="scene-markey" aria-expanded="false" data-view>View Markey</button><p class="status">Interactive rig · Texture pass in progress</p></div>
 </div>
-<div class="scene" id="scene-markey" data-scene data-viewer="markey-view.html?v=rig-1" hidden><p class="overline scene-kicker">01 / INTERACTIVE RIG</p><div data-viewer-mount></div><noscript><p>Enable JavaScript to explore the rig.</p></noscript></div>
+<div class="scene" id="scene-markey" data-scene data-viewer="markey-view.html?v=texture-20261218" hidden><p class="overline scene-kicker">01 / INTERACTIVE RIG</p><div data-viewer-mount></div><noscript><p>Enable JavaScript to explore the rig.</p></noscript></div>
 </section>
 <section class="study ash" role="tabpanel" id="study-ash" aria-labelledby="tab-ash" tabindex="0" data-panel="ash" hidden>
 <div class="seal" aria-hidden="true">
@@ -79,9 +79,9 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
 <p class="overline">02 / THE GUILD WIZARD</p>
 <h2>Ash</h2>
 <p>A quieter study in expression and the weight of magic.</p>
-<div class="study-actions"><button class="view" type="button" aria-controls="scene-ash" aria-expanded="false" data-view>View Ash</button><p class="status">Character art · Animation in development</p></div>
+<div class="study-actions"><button class="view" type="button" aria-controls="scene-ash" aria-expanded="false" data-view>View Ash</button><p class="status">Animated study · Golden spellwork</p></div>
 </div>
-<div class="scene" id="scene-ash" data-scene hidden><p class="overline ash-full-label">02 / CHARACTER ART</p><img class="ash-full" src="ash-harbor.webp" alt="Ash kneels on a rain-soaked pier and traces gold spellwork across the dark harbor water" width="1200" height="800" loading="lazy" decoding="async"><p class="status scene-caption">Ash at the harbor · Illustration</p></div>
+<div class="scene" id="scene-ash" data-scene data-viewer="ash-view.html?embed=1&amp;v=gold-20261218" hidden><p class="overline scene-kicker">02 / ANIMATED STUDY</p><div data-viewer-mount></div><details class="ash-illustration"><summary>Harbor illustration</summary><img class="ash-full" src="ash-harbor.webp" alt="Ash kneels on a rain-soaked pier and traces gold spellwork across the dark harbor water" width="1200" height="800" loading="lazy" decoding="async"><p class="status scene-caption">Ash at the harbor · Illustration</p></details></div>
 </section>
 <noscript><p>The character switcher requires JavaScript. Both studies are listed in the project README.</p></noscript>
 </main>
@@ -103,7 +103,7 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
       if (!open) mount.replaceChildren();
       else if (!mount.firstChild) {
         const viewer = document.createElement('iframe');
-        viewer.title = 'Markey interactive rig: motion, bones and layers';
+        viewer.title = panel.dataset.panel === 'ash' ? 'Ash animated study: spell, motion and layers' : 'Markey interactive rig: motion, bones and layers';
         viewer.setAttribute('sandbox','allow-scripts');
         viewer.src = scene.dataset.viewer;
         mount.append(viewer);
@@ -111,6 +111,12 @@ a{color:var(--gold);text-underline-offset:.28em}a:focus-visible,button:focus-vis
     }
     if (open && scroll) scene.scrollIntoView({block:'nearest'});
   }
+  window.addEventListener('message', event => {
+    const iframe=document.querySelector('#scene-ash iframe');
+    if(!iframe || event.source!==iframe.contentWindow || event.origin!=='null' || event.data?.type!=='ash-view-height')return;
+    const height=event.data.height;
+    if(Number.isInteger(height) && height>=160 && height<=1800)iframe.style.height=(height+3)+'px';
+  });
   function select(id, updateUrl) {
     if (!tabs.some(t => t.dataset.study === id)) id = 'markey';
     tabs.forEach(t => { const active = t.dataset.study === id; t.setAttribute('aria-selected', String(active));t.tabIndex = active ? 0 : -1; });
