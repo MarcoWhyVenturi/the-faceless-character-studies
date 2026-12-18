@@ -278,6 +278,39 @@ function gesture(t){
  C_cloakMiddle:2.5*wave(.18),C_cloakHem:3.2*wave(.31),C_cloakOther:1.4*wave(.29),
  shift};
 }
+// Combat bind landmarks in rig space, relative to the artwork origin (682,1004).
+// Solve the planted leg from hip to ankle, keeping both segment lengths fixed.
+const frontLeg={
+ hip:[-60,467], knee:[-412,448], ankle:[-512,98], thigh:{}, shin:{}
+};
+function solveFrontLeg(){
+ const {hip:H,knee:K,ankle:A,thigh,shin}=frontLeg;
+ const hip=byName.C_pelvis, knee=byName.C_leftKnee;
+ const dx=A[0]-hip.x,dy=A[1]-hip.y,d=Math.hypot(dx,dy);
+ const upper=Math.hypot(K[0]-H[0],K[1]-H[1]);
+ const lower=Math.hypot(A[0]-K[0],A[1]-K[1]);
+ const along=(upper*upper-lower*lower+d*d)/(2*d);
+ const side=Math.sqrt(Math.max(0,upper*upper-along*along));
+ const x=hip.x+(along*dx+side*dy)/d,y=hip.y+(along*dy-side*dx)/d;
+ function pivot(j,angle){
+  j.x=x;j.y=y;j.a=j.d=Math.cos(angle);j.bx=Math.sin(angle);j.c=-j.bx;
+ }
+ pivot(thigh,Math.atan2(hip.y-y,hip.x-x)-Math.atan2(H[1]-K[1],H[0]-K[0]));
+ pivot(shin,Math.atan2(A[1]-y,A[0]-x)-Math.atan2(A[1]-K[1],A[0]-K[0]));
+ knee.x=x;knee.y=y;
+}
+function bindFrontLeg(links,x,y){
+ // Blend along the inner crease. The boot turns with the shin, the sole stays planted.
+ const influence=ease01((y-417)/70)*(1-ease01((x-393)/151))*
+  (1-ease01((x+.39*(y-590)-388)/90))*(1-ease01((y-858)/84));
+ if(!influence)return links;
+ const lower=ease01((y-556-.64*(x-270)+46)/92);
+ const dx=x-270,dy=556-y;
+ const bound=links.filter(()=>influence<1).map(([j,a,b,w])=>[j,a,b,w*(1-influence)]);
+ if(lower<1)bound.push([frontLeg.thigh,dx,dy,influence*(1-lower)]);
+ if(lower>0)bound.push([frontLeg.shin,dx,dy,influence*lower]);
+ return bound;
+}
 function pose(){
  const motion=mode==='Combat'?gesture(time):null;
  const now=RIG.animations[mode].bones,old=previous?RIG.animations[previous.mode].bones:null,bt=blend*blend*(3-2*blend);
@@ -290,6 +323,7 @@ function pose(){
   j.x=p.x+p.a*x+p.c*y;j.y=p.y+p.bx*x+p.d*y;
   j.a=p.a*c+p.c*s;j.bx=p.bx*c+p.d*s;j.c=p.c*c-p.a*s;j.d=p.d*c-p.bx*s;
  }
+ if(motion)solveFrontLeg();
 }
 let sourceUniform,gl,tex,combatTex,program,renderable=false;const parts=[];
 function texture(image){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [p,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,p,v);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);return t;}
@@ -311,7 +345,7 @@ function setup(){
   const m=RIG.skins[0].attachments[name][name],links=[],verts=new Float32Array(m.uvs.length*2);
   for(let i=0,k=0;i<m.uvs.length;i+=2){
    const L=[];for(let n=m.vertices[k++];n;n--)L.push([joints[m.vertices[k++]],m.vertices[k++],m.vertices[k++],m.vertices[k++]]);
-   links.push(L);verts[i*2+2]=m.uvs[i];verts[i*2+3]=m.uvs[i+1];
+   links.push(name==="C_figure"?bindFrontLeg(L,m.uvs[i]*COMBAT_G.W,m.uvs[i+1]*COMBAT_G.H):L);verts[i*2+2]=m.uvs[i];verts[i*2+3]=m.uvs[i+1];
   }
   const ib=gl.createBuffer(),vb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,Uint16Array.from(m.triangles),gl.STATIC_DRAW);
   parts.push({name,links,verts,ib,vb,count:m.triangles.length});
@@ -435,7 +469,7 @@ function frame(ms){
   if(magic)paintPoseVeil(ctx,W,H,p,transition,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
-   for(const j of joints){const p=byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
+   for(const j of joints){const p=j.b.name==='C_leftFoot'?byName.C_leftKnee:byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
     const x=X+j.x*scale,y=Y-j.y*scale,u=X+p.x*scale,v=Y-p.y*scale;
     ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(x+dpr,y);ctx.lineTo(x-dpr,y);ctx.closePath();ctx.stroke();ctx.fill();ctx.beginPath();ctx.arc(x,y,2.1*dpr,0,2*Math.PI);ctx.fill();
    }
