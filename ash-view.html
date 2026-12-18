@@ -451,16 +451,18 @@ const steps=[
  [598,648,656,592,684,1214,650,1187]
 ];
 const mix=(a,b,v)=>a+(b-a)*v;
-const STEP_IN=.14, LIFT=.30, PLANT=.55, SETTLE=.72, STEP_OUT=.956;
+const STEP_IN=.14, LIFT=.30, REACH=.444, PLANT=.55, SETTLE=.72, STEP_OUT=.956;
 const ramp01=(u,a,b)=>ease01((u-a)/(b-a));
 const bridgeContact=(camera,combat)=>camera.Y+(camera.geo.contacts[combat?0:1][1]-camera.geo.origin[1])*camera.scale;
 const stepFloor=(start,end,u)=>mix(bridgeContact(start,false),bridgeContact(end,true),ramp01(u,.12,PLANT));
-function stepLayout(W,u,start,end,i=u<LIFT?0:u<PLANT?1:u<SETTLE?2:3){
+function stepLayout(W,u,start,end,i=u<LIFT?0:u<(stepOnGpu?REACH:PLANT)?1:u<SETTLE?2:3){
  const [l,top,w,h,horn,sole,foot,back]=steps[i];
- const travel=ramp01(u,.26,PLANT+.012);
+ const travel=ramp01(u,.26,stepOnGpu?REACH+.008:PLANT+.012);
  const ground=stepFloor(start,end,u);
  const bodyHeight=end.scale*978;
- const height=i<2?mix(start.scale*1445,bodyHeight*1.17,travel):bodyHeight*(1+.15*(1-ramp01(u,PLANT,.90)));
+ const height=i<2?mix(start.scale*1445,bodyHeight*1.17,travel):
+  bodyHeight*(1+.15*(1-ramp01(u,PLANT,.90))+.02*(1-ramp01(u,REACH,PLANT)));
+
  // Match the painted contact to the actual rig contact, not the sprite's bounds.
  const [sx]=start.geo.contacts[1], [fx]=end.geo.contacts[0];
  const isPlanted=i>=2;
@@ -479,7 +481,7 @@ function makeStepRenderer(){
  uniform sampler2D atlas;
  uniform vec2 viewport,atlasSize;
  uniform vec4 rect,region,follow;
- uniform vec2 rear;
+ uniform vec2 rear,stride;
  void main(){
   vec2 q=(vec2(gl_FragCoord.x,viewport.y-gl_FragCoord.y)-rect.xy)/rect.zw;
   if(q.x<-.12||q.x>1.12||q.y<-.12||q.y>1.12)discard;
@@ -492,6 +494,14 @@ function makeStepRenderer(){
   q.y-=follow.y*core+follow.w*cape;
   float extend=rear.x*smoothstep(.46,.73,q.y);
   q.x=rear.y+(q.x-rear.y)/(1.+extend);
+  // Before the planted frame, carry the raised boot through the air.
+  // The influence ends above the knee and well before the rear leg.
+  vec2 planted=q;
+  for(int i=0;i<3;i++){
+   float front=(1.-smoothstep(.19,.63,planted.x))*smoothstep(.47,.91,planted.y);
+   planted=q-stride*front;
+  }
+  q=planted;
   if(any(lessThan(q,vec2(0.)))||any(greaterThan(q,vec2(1.))))discard;
   vec2 sampleAt=clamp(q*region.zw,vec2(.5),region.zw-vec2(.5));
   gl_FragColor=texture2D(atlas,(region.xy+sampleAt)/atlasSize);
@@ -504,7 +514,7 @@ function makeStepRenderer(){
  }
  gl.bindAttribLocation(shader,0,'pt');gl.linkProgram(shader);
  if(!gl.getProgramParameter(shader,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(shader));
- const uniforms=Object.fromEntries(['viewport','atlasSize','rect','region','follow','rear'].map(name=>[name,gl.getUniformLocation(shader,name)]));
+ const uniforms=Object.fromEntries(['viewport','atlasSize','rect','region','follow','rear','stride'].map(name=>[name,gl.getUniformLocation(shader,name)]));
  const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  return {shader,uniforms,buf,tex:texture(stepAtlas)};
@@ -522,7 +532,15 @@ function paintStep(ctx,W,H,u,gc,start,end){
  const expectedX=end.X+(rearX-end.geo.origin[0])*end.scale;
  const expectedY=end.Y+(rearY-end.geo.origin[1])*end.scale;
  const alignment=i===3?ramp01(u,SETTLE,.945):0;
- const rearShift=(expectedX-(x+(back-l)*k))*alignment;
+ const inAir=i===2&&u<PLANT;
+ const hang=inAir?1-ramp01(u,REACH-.006,PLANT):0;
+ let rearShift=(expectedX-(x+(back-l)*k))*alignment;
+ if(inAir){
+  const lift=stepLayout(W,REACH,start,end,1);
+  const liftRear=lift.x+(lift.back-lift.l)*lift.k;
+  rearShift=(liftRear-(x+(back-l)*k))*hang;
+ }
+ const stride=[.185*hang,-.102*hang];
  const pivot=(foot-l)/w;
  const stretch=rearShift/(Math.max(1,back-foot)*k);
  try{
@@ -538,12 +556,15 @@ function paintStep(ctx,W,H,u,gc,start,end){
   gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.uniform2f(v.viewport,W,H);gl.uniform2f(v.atlasSize,stepAtlas.naturalWidth,stepAtlas.naturalHeight);
   gl.uniform4f(v.rect,x,y,w*k,h*k);gl.uniform4f(v.region,l,top,w,h);
-  gl.uniform4f(v.follow,...follow);gl.uniform2f(v.rear,stretch,pivot);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(program);
+  gl.uniform4f(v.follow,...follow);gl.uniform2f(v.rear,stretch,pivot);gl.uniform2f(v.stride,...stride);gl.drawArrays(gl.TRIANGLES,0,3);gl.useProgram(program);
  }else{
   ctx.drawImage(stepAtlas,l,top,w,h,x,y,w*k,h*k);
  }
  for(const fx of i===1?[back]:[foot,back]){
-  gc.save();gc.translate(x+(fx-l)*k+(fx===back&&stepRenderer?rearShift:0),(fx===back?mix(ground,expectedY,alignment):ground)+2*k);
+  gc.save();
+  const offset=stepRenderer?(fx===back?rearShift:w*k*stride[0]):0;
+  gc.translate(x+(fx-l)*k+offset,(fx===back?mix(ground,expectedY,alignment):ground)+2*k);
+  if(fx===foot&&inAir)gc.globalAlpha=.10+.36*(1-hang);
   const weight=fx===foot&&i>=2?ramp01(u,PLANT-.02,.64):1;
   gc.scale((42+12*weight)*k,(5+1.2*weight)*k);
   const shade=gc.createRadialGradient(0,0,0,0,0,1);
@@ -564,7 +585,7 @@ function stepHandAt(W,u,start,end,rigX,rigY){
  const entering=spot(0), landing=spot(3);
  if(u<STEP_IN+.055)return pair([rigX,rigY-15*entering[2],entering[2]],entering,ramp01(u,STEP_IN-.04,STEP_IN+.055));
  if(u>STEP_OUT-.07)return pair(landing,[rigX,rigY,landing[2]],ramp01(u,STEP_OUT-.07,STEP_OUT+.025));
- for(const [i,cut] of [LIFT,PLANT,SETTLE].entries()){
+ for(const [i,cut] of [LIFT,stepOnGpu?REACH:PLANT,SETTLE].entries()){
   if(u<cut-.045)return spot(i);
   if(u<=cut+.045)return pair(spot(i),spot(i+1),ramp01(u,cut-.045,cut+.045));
  }
@@ -636,7 +657,9 @@ function frame(ms){
   if(!paused){
    time=(time+dt)%globalStandingGeometry.duration;
    if(bridge){
-    bridge.progress=Math.min(1,bridge.progress+dt/(stepsReady?(bridge.to==='Combat'?.67:.59):.46));
+    const forward=bridge.to==='Combat', u=forward?bridge.progress:1-bridge.progress;
+    const tempo=stepsReady&&stepOnGpu?1+.70*ramp01(u,REACH-.045,REACH+.018)*(1-ramp01(u,PLANT-.01,PLANT+.035)):1;
+    bridge.progress=Math.min(1,bridge.progress+dt/((stepsReady?(forward?.67:.59):.46)*tempo));
     if(bridge.progress>=.5&&mode!==bridge.to){mode=bridge.to;time=0;previous=null;blend=1;}
     if(bridge.progress===1)bridge=null;
    }
