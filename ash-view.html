@@ -50,7 +50,7 @@ vec4 crystal(vec2 p){
  vec2 q=(p-vec2(-9.,-61.+4.*sin(t*1.256637)))/28.;
 
  float r=length(q);
- vec2 uv=vec2(.485,.484)+turn(.26*sin(.6283185*t)*(1.-smoothstep(.51,.91,r)))*q*.424;
+ vec2 uv=vec2(.485,.484)+turn(.45*sin(.6283185*t)*(1.-smoothstep(.51,.91,r)))*q*.424;
  vec4 orb=texture2D(painting,uv);
 
  float veil=turbulence(q*1.6+vec2(sin(.6283185*t),cos(.6283185*t)));
@@ -62,7 +62,15 @@ vec4 crystal(vec2 p){
 
  vec2 dust=turn(-.48)*q;
  float ring=length(dust*vec2(.67,1.62));
- float strand=.56*exp(-36.*abs(ring-1.+.14*(veil-.5)))*(.45+.4*sin(3.14159*ring+3.*dust.x+1.256637*t));
+ // A pair of wisps between the spell and the palm.
+ float h=clamp(-p.y/42.,0.,1.);
+ float spin=h*4.3+1.8849556*t;
+ float stream=abs(p.x+9.*h+sin(spin)*(5.+h*7.)+3.*(veil-.5));
+ float wisp=sin(h*3.14159)*(.12+.14*veil)*exp(-.16*stream*stream);
+ color+=vec3(.38,.81,1.)*wisp;
+ float glint=spot(q-vec2(-.65,-.74),175.)*(.5+.45*sin(2.513274*t));
+ color+=vec3(.69,.92,1.)*glint;
+ float strand=.29*exp(-36.*abs(ring-1.+.14*(veil-.5)))*(.45+.4*sin(3.14159*ring+3.*dust.x+1.256637*t));
  strand*=max(1.-orb.a,smoothstep(.0,.47,dust.y)*.54);
  color+=strand*vec3(.49,.81,1.);
  return vec4(color,max(orb.a,halo*.8));
@@ -105,15 +113,19 @@ float current(vec2 p,float offset){
 vec4 blaze(vec2 p){
  p.x+=25.;
  float gas=current(p,0.)+.38*current(p,1.);
+ // Fine convection cells move through the larger plume.
+ vec2 cell=vec2(-p.x*.069-t*14.,(p.y-.17*p.x)*.093+t*2.3);
+ float filaments=turbulence(cell+1.75*vec2(n(cell*.6),n(cell*.71+8.)));
+ gas=max(0.,gas+(filaments-.48)*.84*smoothstep(.01,.36,gas));
  float lamp=spot(p/24.,1.);
- float k=(gas*.89+.5*lamp)*min(heat,1.);
- float opacity=smoothstep(.025,.36,k);
- vec3 fire=mix(vec3(.61,.135,.052),vec3(1.,.42,.085),smoothstep(.06,.56,k));
- fire=mix(fire,vec3(1.,.77,.31),smoothstep(.48,.93,k));
+ float k=(gas*.85+.37*lamp)*min(heat,1.);
+ float opacity=smoothstep(.025,.26,k);
+ vec3 fire=mix(vec3(.61,.135,.052),vec3(1.,.34,.048),smoothstep(.06,.56,k));
+ fire=mix(fire,vec3(1.,.71,.21),smoothstep(.48,.93,k));
  fire=mix(fire,vec3(1.,.98,.81),smoothstep(.89,1.45,k));
  float glow=heat*(.32*spot(p/44.,1.)+.12*spot(p/90.,1.))+.16*flare*spot((p+vec2(86.,24.))/85.,1.);
  vec3 col=mix(vec3(1.,.38,.07)*glow,fire,opacity);
- col+=vec3(1.,.77,.35)*(flash*.43*spot(p/65.,1.)+heat*spot(p/10.,1.));
+ col+=vec3(1.,.77,.35)*(flash*.43*spot(p/65.,1.)+heat*spot(p/7.,1.));
  return vec4(col,max(opacity,glow));
 }
 void main(){
@@ -154,7 +166,7 @@ function makeSpell(g){
  g.useProgram(shader);g.uniform1i(g.getUniformLocation(shader,'painting'),1);g.useProgram(program);
  return {shader,uniforms,tex,buf,paintings};
 }
-let spell;
+let spell,lastAnchor;
 function paintMagic(c,x,y,s,t,combat,transition){
  const ramp=(a,b)=>ease01((t-a)/(b-a));
  const flare=ramp(3.01,3.58)*(1-ramp(4.28,5.42));
@@ -182,7 +194,7 @@ function paintMagic(c,x,y,s,t,combat,transition){
  // Flecks of hot metal and starlight travel on different paths.
  c.save();c.translate(x,y);c.scale(s,s);c.globalCompositeOperation='lighter';
  const rnd=i=>Math.abs(Math.sin(783.35*i+27)*4356)%1;
- for(let i=0;i<(combat?51:31);i++){
+ for(let i=0;i<(combat?69:45);i++){
   const a=rnd(i),b=rnd(i+83),d=rnd(i+182);
   const age=(a+t*(combat?.62+.75*d:.1*(1+(i%3))))%1;
   const speed=1-(1-age)**2;
@@ -190,10 +202,12 @@ function paintMagic(c,x,y,s,t,combat,transition){
   const impulse=ease01((birth-2.97)/.33)*(1-ease01((birth-4.26)/.64));
   const X=combat?-14-speed*(38+impulse*178)*(b+.33):-9+(b-.5)*(91-25*age)+6*Math.sin(6.28*age);
   const Y=combat?speed*(d-.67)*(53+impulse*123)-age*age*95:-5-115*age;
-  const size=.4+1.05*b*b;
-  c.globalAlpha=fade*Math.sin(age*Math.PI)**1.4*(combat?heat*.75:.85);
-  c.fillStyle=combat?'#ffb43c':'#91dcff';
-  c.beginPath();c.ellipse(X,Y,size*(combat?1+impulse*2*(1-age):.72),size*.53,combat?.67-d:0,0,Math.PI*2);c.fill();
+  const size=.45+(combat?1.51:1.08)*b*b;
+  const spark=1+3.3*impulse*(1-age);
+  const angle=Math.atan2((d-.67)*(53+impulse*123)-age*52,(38+impulse*178)*(b+.33));
+  c.globalAlpha=fade*Math.sin(age*Math.PI)**1.4*(combat?heat*.91:.85);
+  c.fillStyle=combat?(b>.66?'#ffe1a4':'#ff8b31'):'#91dcff';
+  c.beginPath();c.ellipse(X,Y,size*(combat?spark:.72),size*.53,combat?-angle:0,0,Math.PI*2);c.fill();
   if(!combat&&i%6===0){c.fillRect(X-.4,Y-3,.8,6);c.fillRect(X-2,Y-.4,4,.8)}
  }
  c.restore();
@@ -206,7 +220,7 @@ let mode=modes[0],time=0,last=0,paused=reducedSetting.matches,bones=false,light=
 const notes={Watchful:'She listens beneath the sound of the harbor.',Composed:'A steadier breath. A softer wind through the cloak.',Combat:'A grounded stance. Then the spell breaks loose.'};
 const pressed=(key,on)=>$(key).setAttribute('aria-pressed',String(on));
 function queue(){dirty=true;if(!raf)raf=requestAnimationFrame(frame);}
-function settleBridge(){if(bridge){if(mode!==bridge.to){mode=bridge.to;time=mode==='Combat'?2.65:0;}bridge=null;previous=null;blend=1;}}
+function settleBridge(){if(bridge){if(mode!==bridge.to){mode=bridge.to;time=mode==='Combat'?3.99:0;}bridge=null;previous=null;blend=1;}}
 function pause(on){if(on)settleBridge();paused=on;last=0;$('play').textContent=on?'▶':'Ⅱ';$('play').setAttribute('aria-label',on?'Play':'Pause');queue();}
 $('play').onclick=()=>pause(!paused);
 $('seek').oninput=()=>{const q=+$('seek').value;pause(true);time=q/1000*G.duration;previous=null;blend=1;queue()};
@@ -223,7 +237,7 @@ for(const k of modes)$(k).onclick=()=>{
  }else{
   bridge=null;
   previous=!paused&&!crossing&&mode!==k?{mode,time}:null;blend=previous?0:1;
-  time=paused&&k==='Combat'?2.65:0;mode=k;
+  time=paused&&k==='Combat'?3.99:0;mode=k;
  }
  queue();
 };
@@ -249,12 +263,29 @@ function track(track,property,def,t){
  const q=Math.max(0,Math.min(track.length-1,t*G.rate)),i=Math.floor(q);
  return track[i][property]+(track[Math.min(track.length-1,i+1)][property]-track[i][property])*(q-i);
 }
+// Anticipation, extension and follow-through in the existing bone hierarchy.
+function gesture(t){
+ const ramp=(a,b)=>ease01((t-a)/(b-a));
+ const draw=ramp(.44,2.95)*(1-ramp(2.98,3.27));
+ const thrust=ramp(2.94,3.26)*(1-ramp(3.29,5.72));
+ const hold=ramp(3.18,3.62)*(1-ramp(4.63,6.1));
+ const shift=thrust+.44*hold-.86*draw;
+ const wave=delay=>ramp(3+delay,3.39+delay)*(1-ramp(3.43+delay,4.67+delay))-.32*ramp(4.34+delay,4.9+delay)*(1-ramp(5+delay,6.4+delay));
+ return {C_torso:1.45*shift,C_chest:.63*shift,C_neck:-1.4*shift,C_head:.8*draw-.57*thrust,
+ C_castShoulder:6*draw-2.35*thrust-1.5*hold,C_castElbow:-12*draw+1.75*thrust,
+ C_castWrist:6.5*draw-4.7*thrust,C_offElbow:4.4*draw-3.2*thrust,C_offWrist:-6*draw+4*thrust,
+ C_hairRight:2.1*wave(.04),C_hairTail:3.9*wave(.2),C_cloak:-1.78*shift+1.4*wave(.05),
+ C_cloakMiddle:2.5*wave(.18),C_cloakHem:3.2*wave(.31),C_cloakOther:1.4*wave(.29),
+ shift};
+}
 function pose(){
+ const motion=mode==='Combat'?gesture(time):null;
  const now=RIG.animations[mode].bones,old=previous?RIG.animations[previous.mode].bones:null,bt=blend*blend*(3-2*blend);
  for(const j of joints){
   const b=j.b,p=byName[b.parent];
   const n=(type,key,def)=>{const v=track(now[b.name]?.[type],key,def,time);return old?(1-bt)*track(old[b.name]?.[type],key,def,previous.time)+bt*v:v};
-  const x=b.x+n('translate','x',0),y=b.y+n('translate','y',0),a=(b.rotation+n('rotate','value',0))*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
+  const weight=b.name==='C_pelvis'&&motion?motion.shift:0;
+  const x=b.x+n('translate','x',0)-8*weight,y=b.y+n('translate','y',0)-3*weight,a=(b.rotation+n('rotate','value',0)+(motion?.[b.name]||0))*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   if(!p){Object.assign(j,{x,y,a:c,bx:s,c:-s,d:c});continue;}
   j.x=p.x+p.a*x+p.c*y;j.y=p.y+p.bx*x+p.d*y;
   j.a=p.a*c+p.c*s;j.bx=p.bx*c+p.d*s;j.c=p.c*c-p.a*s;j.d=p.d*c-p.bx*s;
@@ -311,15 +342,21 @@ function projector(combat,W,H){
 }
 function paintPoseVeil(ctx,W,H,p,power,light){
  if(p==null||power<.015)return;
- // Cross-screen low-contrast haze during the attachment swap; never a flash.
- ctx.save();
- const cx=W*(.35+.25*p),cy=H*.49;
- for(let i=0;i<5;i++){
-  const x=cx+W*.12*Math.sin(i*1.7+p*3),y=cy+H*.16*Math.cos(i*1.9+p*3.8),rx=W*(.48+(i%2)*.12),ry=H*(.48+(i%3)*.08);
-  ctx.save();ctx.translate(x,y);ctx.scale(Math.max(1,rx),Math.max(1,ry));
-  const g=ctx.createRadialGradient(0,0,0,0,0,1),rgb=light?'110,105,116':i%2?'25,29,44':'17,24,39';
-  g.addColorStop(0,'rgba('+rgb+','+(power*.20)+')');g.addColorStop(.46,'rgba('+rgb+','+(power*.09)+')');g.addColorStop(1,'rgba('+rgb+',0)');
-  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+
+ const toFire=bridge.to==='Combat',u=toFire?p:1-p;
+ const size=Math.min(W,H),x=W*(.5-.055*Math.sin(p*Math.PI)),y=H*.48;
+ const color=[118+137*u,189-11*u,247-165*u].map(Math.round).join(',');
+ ctx.save();ctx.translate(x,y);ctx.scale(size,size);
+ const halo=ctx.createRadialGradient(0,0,0,0,0,.58);
+ halo.addColorStop(0,light?'#73534d':'#11172b');halo.addColorStop(.46,light?'#98715488':'#101b36bb');halo.addColorStop(1,'#19284300');
+ ctx.globalAlpha=power*.61;ctx.fillStyle=halo;ctx.fillRect(-.6,-.6,1.2,1.2);
+ ctx.globalCompositeOperation=light?'source-over':'lighter';
+ for(let i=0;i<117;i++){
+  const f=(i*.61803399)%1,r=.034+.52*Math.pow((i*.75487766)%1,.68)*(.56+Math.abs(p-.5));
+  const ang=f*6.283+u*(1.4+r*3.);
+  ctx.globalAlpha=power*(.09+.43*f);
+  ctx.strokeStyle='rgb('+color+')';ctx.lineWidth=.0007+.0016*(i%5)/5;
+  ctx.beginPath();ctx.arc(0,0,r,ang,ang+.004+.053*(i%9)/9);ctx.stroke();
  }
  ctx.restore();
 }
@@ -330,8 +367,13 @@ function frame(ms){
   if(!paused){
    time=(time+dt)%globalStandingGeometry.duration;
    if(bridge){
-    bridge.progress=Math.min(1,bridge.progress+dt/.38);
-    if(bridge.progress>=.5&&mode!==bridge.to){mode=bridge.to;time=0;previous=null;blend=1;}
+    bridge.progress=Math.min(1,bridge.progress+dt/.58);
+    if(bridge.progress>=.34&&mode!==bridge.to){
+     const snapshot=document.createElement('canvas');
+     snapshot.width=art.width;snapshot.height=art.height;
+     const shot=snapshot.getContext('2d');
+     shot.drawImage(art,0,0);shot.drawImage(effect,0,0);
+     bridge.anchor=lastAnchor;bridge.snapshot=snapshot;mode=bridge.to;time=0;previous=null;blend=1;}
     if(bridge.progress===1)bridge=null;
    }
    if(previous){blend=Math.min(1,blend+dt/.42);if(blend===1)previous=null;}
@@ -348,8 +390,21 @@ function frame(ms){
    const nextScale=scale*(1-.024*transition),originScreenX=X+(centerPivot-X)*(.024*transition)+(cameraX-centerPivot)*transition;
    X=originScreenX;Y=base.floor+floorDelta*transition-base.base*nextScale;scale=nextScale;
   }
-  const opacity=p==null?1:p<.5?1-.86*ease01((p-.10)/.39):.14+.86*ease01((p-.51)/.39);
-  art.style.opacity=String(opacity);
+  const wipe=bridge?.snapshot?ease01((p-.41)/.19):1;
+  const head=byName[combat?'C_head':'head'];
+  const anchor={x:X+head.x*scale,y:Y-head.y*scale,floor:Y+base.base*scale};
+  lastAnchor=anchor;
+  if(bridge?.anchor&&wipe<1){
+   const old=bridge.anchor;
+   const ax=old.x+(anchor.x-old.x)*wipe;
+   const floor=old.floor+(anchor.floor-old.floor)*wipe;
+   const height=(old.floor-old.y)*(1-wipe)+(anchor.floor-anchor.y)*wipe;
+   bridge.zoom=height/(old.floor-old.y);
+   bridge.dx=ax-old.x*bridge.zoom;bridge.dy=floor-old.floor*bridge.zoom;
+   scale*=height/(anchor.floor-anchor.y);
+   X=ax-head.x*scale;Y=floor-base.base*scale;
+  }
+  art.style.opacity=String(wipe);
   container.dataset.transition=p==null?'':p.toFixed(3);
   gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,combat?combatTex:tex);
   const palm=byName[combat?'C_palm':'palm'],sx=X+palm.x*scale,sy=Y-palm.y*scale;
@@ -368,12 +423,16 @@ function frame(ms){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.ib);gl.drawElements(gl.TRIANGLES,p.count,gl.UNSIGNED_SHORT,0);
   }
   ctx.clearRect(0,0,W,H); const ground=$('floor'); if(ground.width!==W||ground.height!==H){ground.width=W;ground.height=H;}const gc=ground.getContext('2d');gc.clearRect(0,0,W,H);for(const [i,[px,py]] of G.contacts.entries()){const x=X+(px-G.origin[0])*scale,y=Y+(py-G.origin[1])*scale+2*dpr;for(const [rx,ry,alpha] of [[(combat?74:59)*scale,10.2*scale,.27],[(combat?52:41)*scale,5.2*scale,.49]]){gc.save();gc.translate(x,y);gc.scale(Math.max(3,rx),Math.max(1,ry));const g=gc.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,light?'rgba(40,26,38,'+alpha+')':'rgba(4,7,14,'+alpha+')');g.addColorStop(.7,'rgba(6,9,17,'+alpha*.37+')');g.addColorStop(1,'rgba(6,9,17,0)');gc.fillStyle=g;gc.fillRect(-1,-1,2,2);gc.restore();}}
-  paintBlink(ctx,combat,X,Y,scale);
+  if(!bridge)paintBlink(ctx,combat,X,Y,scale);
   const floorY=Y+(G.contacts.reduce((s,p)=>s+p[1],0)/G.contacts.length-G.origin[1])*scale;
-  if(magic){
+  if(magic&&wipe>0){
    paintMagic(ctx,sx,sy,unit,time,combat,transition);
   }
-  paintPoseVeil(ctx,W,H,p,transition,light);
+  if(wipe<1){
+   ctx.save();ctx.globalAlpha=1-wipe;
+   ctx.drawImage(bridge.snapshot,bridge.dx||0,bridge.dy||0,W*bridge.zoom,H*bridge.zoom);ctx.restore();
+  }
+  if(magic)paintPoseVeil(ctx,W,H,p,transition,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
    for(const j of joints){const p=byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
