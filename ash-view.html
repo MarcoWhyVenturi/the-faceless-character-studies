@@ -249,7 +249,7 @@ for(const k of modes)$(k).onclick=()=>{
   const u=bridge.to==='Combat'?bridge.progress:1-bridge.progress;
   bridge.to=k;bridge.progress=k==='Combat'?u:1-u;
  }else if(crossing&&!paused&&!reducedSetting.matches){
-  bridge={from:mode,to:k,progress:0};previous=null;blend=1;
+  bridge={from:mode,to:k,progress:0,recover:k!=='Combat'};previous=null;blend=1;
  }else{
   bridge=null;
   previous=!paused&&!crossing&&mode!==k?{mode,time}:null;blend=previous?0:1;
@@ -451,23 +451,26 @@ const steps=[
  [598,648,656,592,684,1214,650,1187]
 ];
 const mix=(a,b,v)=>a+(b-a)*v;
-const STEP_IN=.14, LIFT=.30, REACH=.444, PLANT=.55, SETTLE=.72, STEP_OUT=.956;
+const STEP_IN=.13, REACH=.36, TUCK=.32, PLANT=.56, SETTLE=.73, STEP_OUT=.956;
 const ramp01=(u,a,b)=>ease01((u-a)/(b-a));
 const bridgeContact=(camera,combat)=>camera.Y+(camera.geo.contacts[combat?0:1][1]-camera.geo.origin[1])*camera.scale;
-const stepFloor=(start,end,u)=>mix(bridgeContact(start,false),bridgeContact(end,true),ramp01(u,.12,PLANT));
-function stepLayout(W,u,start,end,i=u<LIFT?0:u<(stepOnGpu?REACH:PLANT)?1:u<SETTLE?2:3){
+const stepFloor=(start,end,u)=>mix(bridgeContact(start,false),bridgeContact(end,true),ramp01(u,.13,PLANT));
+const stepThreshold=recover=>recover?TUCK:REACH;
+const stepFrame=(u,recover)=>u<stepThreshold(recover)?0:u<SETTLE?2:3;
+function stepLayout(W,u,start,end,i,recover=false){
+ i??=stepFrame(u,recover);
  const [l,top,w,h,horn,sole,foot,back]=steps[i];
- const travel=ramp01(u,.26,stepOnGpu?REACH+.008:PLANT+.012);
- const ground=stepFloor(start,end,u);
- const bodyHeight=end.scale*978;
- const height=i<2?mix(start.scale*1445,bodyHeight*1.17,travel):
-  bodyHeight*(1+.15*(1-ramp01(u,PLANT,.90))+.02*(1-ramp01(u,REACH,PLANT)));
+ const hinge=stepThreshold(recover),ground=stepFloor(start,end,u);
+ const upright=start.scale*1445, combat=end.scale*978;
+ const bridgeHeight=mix(upright,combat,.72);
+ const height=i===0?mix(upright,bridgeHeight,ramp01(u,.14,hinge)):
+  mix(bridgeHeight,combat,ramp01(u,hinge,.90));
 
  // Match the painted contact to the actual rig contact, not the sprite's bounds.
  const [sx]=start.geo.contacts[1], [fx]=end.geo.contacts[0];
- const isPlanted=i>=2;
+ const isPlanted=i!==0;
  const rear=start.X+(sx-start.geo.origin[0])*start.scale;
- const support=mix(rear,Math.min(rear,W*.55),ramp01(u,STEP_IN,LIFT+.045));
+ const support=mix(rear,Math.min(rear,W*.55),ramp01(u,STEP_IN,hinge+.02));
  const anchor=isPlanted?end.X+(fx-end.geo.origin[0])*end.scale:support;
  const mark=(isPlanted?foot:back)-l;
  const margin=W*.014;
@@ -519,28 +522,37 @@ function makeStepRenderer(){
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  return {shader,uniforms,buf,tex:texture(stepAtlas)};
 }
-function stepFollow(u){
+function stepFollow(u,recover=false){
+ if(recover){
+  const rise=ramp01(u,.17,.42)*(1-ramp01(u,.59,.78));
+  const cloth=ramp01(u,.12,.34)*(1-ramp01(u,.46,.69));
+  return [.032*rise,-.029*rise,.034*cloth,.017*cloth];
+ }
+ const gather=ramp01(u,.17,.31)*(1-ramp01(u,.35,.50));
  const body=ramp01(u,PLANT,.675)*(1-ramp01(u,.70,.82));
  const cape=ramp01(u,.66,.82)*(1-ramp01(u,.83,STEP_OUT));
  const recoil=ramp01(u,.80,.875)*(1-ramp01(u,.886,STEP_OUT));
- return [-.032*body+.008*recoil,.020*body-.003*recoil,.062*cape-.016*recoil,-.033*cape+.007*recoil];
+ return [-.025*gather-.032*body+.008*recoil,.017*gather+.020*body-.003*recoil,.062*cape-.016*recoil,-.033*cape+.007*recoil];
 }
-function paintStep(ctx,W,H,u,gc,start,end){
- const {i,l,top,w,h,foot,back,k,x,y,ground}=stepLayout(W,u,start,end);
- const follow=stepFollow(u);
+function paintStep(ctx,W,H,u,gc,start,end,recover){
+ const {i,l,top,w,h,foot,back,k,x,y,ground}=stepLayout(W,u,start,end,undefined,recover);
+ const follow=stepFollow(u,recover);
+ const hinge=stepThreshold(recover);
  const [rearX,rearY]=end.geo.contacts[1];
  const expectedX=end.X+(rearX-end.geo.origin[0])*end.scale;
  const expectedY=end.Y+(rearY-end.geo.origin[1])*end.scale;
  const alignment=i===3?ramp01(u,SETTLE,.945):0;
- const inAir=i===2&&u<PLANT;
- const hang=inAir?1-ramp01(u,REACH-.006,PLANT):0;
+ const shoeTravel=i===2?1-ramp01(u,hinge,recover?.68:PLANT):0;
+ const inAir=shoeTravel>.001;
  let rearShift=(expectedX-(x+(back-l)*k))*alignment;
  if(inAir){
-  const lift=stepLayout(W,REACH,start,end,1);
+  const lift=stepLayout(W,hinge,start,end,0,recover);
   const liftRear=lift.x+(lift.back-lift.l)*lift.k;
-  rearShift=(liftRear-(x+(back-l)*k))*hang;
+  const delta=liftRear-(x+(back-l)*k);
+  const cap=(back-foot)*k*.20;
+  rearShift=Math.max(-cap,Math.min(cap,delta))*shoeTravel;
  }
- const stride=[.185*hang,-.102*hang];
+ const stride=[(recover?.247:.216)*shoeTravel,-(recover?.029:.063)*shoeTravel];
  const pivot=(foot-l)/w;
  const stretch=rearShift/(Math.max(1,back-foot)*k);
  try{
@@ -560,11 +572,11 @@ function paintStep(ctx,W,H,u,gc,start,end){
  }else{
   ctx.drawImage(stepAtlas,l,top,w,h,x,y,w*k,h*k);
  }
- for(const fx of i===1?[back]:[foot,back]){
+ for(const fx of [foot,back]){
   gc.save();
   const offset=stepRenderer?(fx===back?rearShift:w*k*stride[0]):0;
   gc.translate(x+(fx-l)*k+offset,(fx===back?mix(ground,expectedY,alignment):ground)+2*k);
-  if(fx===foot&&inAir)gc.globalAlpha=.10+.36*(1-hang);
+  if(fx===foot&&inAir)gc.globalAlpha=.10+.48*(1-shoeTravel);
   const weight=fx===foot&&i>=2?ramp01(u,PLANT-.02,.64):1;
   gc.scale((42+12*weight)*k,(5+1.2*weight)*k);
   const shade=gc.createRadialGradient(0,0,0,0,0,1);
@@ -585,9 +597,9 @@ function stepHandAt(W,u,start,end,rigX,rigY){
  const entering=spot(0), landing=spot(3);
  if(u<STEP_IN+.055)return pair([rigX,rigY-15*entering[2],entering[2]],entering,ramp01(u,STEP_IN-.04,STEP_IN+.055));
  if(u>STEP_OUT-.07)return pair(landing,[rigX,rigY,landing[2]],ramp01(u,STEP_OUT-.07,STEP_OUT+.025));
- for(const [i,cut] of [LIFT,stepOnGpu?REACH:PLANT,SETTLE].entries()){
-  if(u<cut-.045)return spot(i);
-  if(u<=cut+.045)return pair(spot(i),spot(i+1),ramp01(u,cut-.045,cut+.045));
+ for(const [a,b,cut] of [[0,2,REACH],[2,3,SETTLE]]){
+  if(u<cut-.042)return spot(a);
+  if(u<=cut+.042)return pair(spot(a),spot(b),ramp01(u,cut-.042,cut+.042));
  }
  return landing;
 }
@@ -657,9 +669,8 @@ function frame(ms){
   if(!paused){
    time=(time+dt)%globalStandingGeometry.duration;
    if(bridge){
-    const forward=bridge.to==='Combat', u=forward?bridge.progress:1-bridge.progress;
-    const tempo=stepsReady&&stepOnGpu?1+.70*ramp01(u,REACH-.045,REACH+.018)*(1-ramp01(u,PLANT-.01,PLANT+.035)):1;
-    bridge.progress=Math.min(1,bridge.progress+dt/((stepsReady?(forward?.67:.59):.46)*tempo));
+    const duration=stepsReady?(bridge.recover?.52:.61):.46;
+    bridge.progress=Math.min(1,bridge.progress+dt/duration);
     if(bridge.progress>=.5&&mode!==bridge.to){mode=bridge.to;time=0;previous=null;blend=1;}
     if(bridge.progress===1)bridge=null;
    }
@@ -670,7 +681,7 @@ function frame(ms){
   for(const el of [art,effect])if(el.width!==W||el.height!==H){el.width=W;el.height=H;}
   const combat=mode==='Combat',base=projector(combat,W,H),G=base.geo,p=bridge?.progress??null;
   const transition=p==null?0:Math.pow(Math.sin(p*Math.PI),1.8);
-  const u=bridge?(bridge.to==='Combat'?p:1-p):0;
+  const u=bridge?(bridge.to==='Combat'?p:1-p):0,recover=!!bridge?.recover;
   const canStep=bridge&&stepsReady&&!bones&&
    !['hair','figure','cloak','castingArm','eyes'].some(key=>hidden.has(key));
   // Keep a single solid silhouette rather than cross-fading different heads and hands.
@@ -720,9 +731,9 @@ function frame(ms){
   gc.restore();
   if(!bridge)paintBlink(ctx,combat,X,Y,scale);
   if(magic&&stepAlpha<.999)paintMagic(ctx,sx,sy,unit,time,combat,spellFade);
-  if(stepAlpha>.001)paintStep(ctx,W,H,u,gc,start,end);
+  if(stepAlpha>.001)paintStep(ctx,W,H,u,gc,start,end,recover);
   if(!hidden.has('magic'))paintPoseVeil(ctx,W,H,p,canStep?Math.max(handoff,.23*transition):transition,light);
-  if(canStep&&magic)paintGatheredStar(ctx,W,u,start,end,sx,sy,light);
+  if(canStep&&magic&&!recover)paintGatheredStar(ctx,W,u,start,end,sx,sy,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
    for(const j of joints){const p=j.b.name==='C_leftFoot'?byName.C_leftKnee:byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
