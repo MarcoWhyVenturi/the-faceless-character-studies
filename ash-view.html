@@ -86,46 +86,54 @@ vec4 wake(vec2 p){
  float fall=spot(q,1.55)*smoothstep(.19,.75,f)*smoothstep(-140.,-74.,-p.y);
  float ember=heat*smoothstep(.3,.79,f)*spot((p+vec2(45.,24.))/99.,1.);
  vec3 col=mix(vec3(.074,.057,.086),vec3(.93,.32,.083),ember);
- float alpha=fall*(.21*heat+.41*smoothstep(3.1,4.3,t));
+ float alpha=fall*(.19*heat+.47*smoothstep(3.1,4.3,t));
  return vec4(col*alpha,alpha);
 }
-// Two currents feed the flame. Their fronts and tails travel independently.
-float current(vec2 p,float offset){
+
+// Sample the pulse at emission time, so the tip keeps flying after release.
+// Each sheet curls at its own speed, with fine hot ridges along the folds.
+float sheet(vec2 p,float seed){
  float x=-p.x;
- float travel=max(x,0.)/278.;
- float burst=smoothstep(2.96,3.21,t-travel*.64)*(1.-smoothstep(4.12,4.83,t-travel));
- float radius=heat*(24.+offset*5.);
- float lift=p.y+(.11+offset*.15)*x;
- vec2 q=vec2(x*.89,lift*.92);
- float rise=1.-burst*.78;
- vec2 a=q/36.+vec2(-t*(.94+offset*.15)-6.*max(0.,t-2.89),t*(1.63+offset*.47))+offset*13.;
- vec2 bend=vec2(n(a*.83),n(a*.71+18.))-.5;
- vec2 b=a+bend*1.93;
- float f=turbulence(b+.36*n(b*2.3));
- float ripple=turbulence(b*2.54+f);
- float height=lift+x*x*.00093+radius*.94*rise+11.*bend.x;
- float width=radius+burst*max(0.,x)*.25;
- float edge=length(vec2((x-radius*.53)/(radius*1.19+burst*194.+1.),height/(width*(1.+.91*rise)+1.)));
- float density=.99-edge+(f-.5)*1.98+(ripple-.5)*.76;
- density*=smoothstep(-10.,15.,x)*(1.-smoothstep(169.,236.,x));
- return max(0.,density);
+ float dist=max(0.,x);
+ float birth=t-dist*(.00165+.00048*seed)+.17*(n(vec2(dist*.026-t*8.,p.y*.042+seed))-.5);
+ float jet=smoothstep(3.01,3.24,birth)*(1.-smoothstep(3.72,4.36,birth));
+ float pressure=smoothstep(.52,2.85,t)*(1.-smoothstep(4.32,5.27,t));
+ float reach=pressure*24.+jet*(184.+seed*25.);
+ float u=dist/(reach+1.);
+ float height=p.y+dist*(.115+.11*seed)+dist*dist*.00086;
+ float rise=(1.-jet)*pressure;
+ float y=height+rise*20.;
+ vec2 flow=vec2(dist,y);
+ float speed=t*1.85+max(t-2.97,0.)*7.;
+ vec2 a=flow/vec2(47.,28.)+vec2(-speed,1.67*t)+seed*15.;
+ float eddy=n(.72*a+4.1);
+ vec2 fold=vec2(n(a+eddy),n(a*.78-eddy))-.5;
+ float curl=turbulence(a+fold*1.38)-.5;
+ float width=6.+pressure*9.+jet*dist*.24;
+ float crossflow=y/width+(.4+u)*(fold.y*1.62+curl*1.83);
+ vec2 b=vec2(a.x*.93,crossflow*1.64+a.y*.53)+fold*1.18;
+ float threads=turbulence(b*2.6+curl*2.);
+ float edge=length(vec2(u,crossflow/(1.+rise*1.95)));
+ float density=1.09-edge+1.16*curl+.72*(threads-.49);
+ float front=smoothstep(-12.,9.,x)*(1.-smoothstep(.82,1.31,u))*(1.-smoothstep(197.,258.,dist));
+ return max(0.,density)*front;
 }
 vec4 blaze(vec2 p){
- p.x+=25.;
- float gas=current(p,0.)+.38*current(p,1.);
- // Fine convection cells move through the larger plume.
- vec2 cell=vec2(-p.x*.069-t*14.,(p.y-.17*p.x)*.093+t*2.3);
- float filaments=turbulence(cell+1.75*vec2(n(cell*.6),n(cell*.71+8.)));
- gas=max(0.,gas+(filaments-.48)*.84*smoothstep(.01,.36,gas));
- float lamp=spot(p/24.,1.);
- float k=(gas*.85+.37*lamp)*min(heat,1.);
- float opacity=smoothstep(.025,.26,k);
- vec3 fire=mix(vec3(.61,.135,.052),vec3(1.,.34,.048),smoothstep(.06,.56,k));
- fire=mix(fire,vec3(1.,.71,.21),smoothstep(.48,.93,k));
- fire=mix(fire,vec3(1.,.98,.81),smoothstep(.89,1.45,k));
- float glow=heat*(.32*spot(p/44.,1.)+.12*spot(p/90.,1.))+.16*flare*spot((p+vec2(86.,24.))/85.,1.);
- vec3 col=mix(vec3(1.,.38,.07)*glow,fire,opacity);
- col+=vec3(1.,.77,.35)*(flash*.43*spot(p/65.,1.)+heat*spot(p/7.,1.));
+ p.x+=27.;
+ if(p.x>115.||p.x< -284.||p.y>138.||p.y< -225.||heat<.001)return vec4(0.);
+ float f=sheet(p,0.);
+ float g=sheet(p,1.);
+ float k=(max(f,g*.86)+.29*min(f,g)+.42*spot(p/16.,1.))*heat;
+ float film=smoothstep(.06,.24,k)*(1.-smoothstep(.24,.38,k));
+ float opacity=smoothstep(.015,.41,k);
+ vec3 fire=mix(vec3(.55,.058,.025),vec3(1.,.365,.055),smoothstep(.01,.53,k));
+ fire=mix(fire,vec3(1.,.72,.18),smoothstep(.45,.97,k));
+ fire=mix(fire,vec3(1.,.985,.86),smoothstep(.87,1.48,k));
+ vec2 center=(p+vec2(80.,19.))/vec2(111.,59.);
+ float glow=heat*(.41*spot(p/37.,1.)+.115*spot(p/99.,1.))+.35*flare*spot(center,1.);
+ vec3 col=mix(vec3(1.,.325,.047)*glow,fire,opacity);
+ col+=vec3(1.,.48,.095)*film*.19;
+ col+=vec3(1.,.82,.5)*(flash*.42*spot(p/59.,1.)+heat*.63*spot(p/8.,1.));
  return vec4(col,max(opacity,glow));
 }
 void main(){
@@ -166,12 +174,12 @@ function makeSpell(g){
  g.useProgram(shader);g.uniform1i(g.getUniformLocation(shader,'painting'),1);g.useProgram(program);
  return {shader,uniforms,tex,buf,paintings};
 }
-let spell,lastAnchor;
+let spell;
 function paintMagic(c,x,y,s,t,combat,transition){
  const ramp=(a,b)=>ease01((t-a)/(b-a));
- const flare=ramp(3.01,3.58)*(1-ramp(4.28,5.42));
+ const flare=ramp(3.01,3.38)*(1-ramp(3.92,4.96));
  const flash=Math.exp(-(((t-3.22)/.14)**2));
- const heat=.89*ramp(.34,2.78)*(1-ramp(4.54,5.84))+.24*flare;
+ const heat=.82*ramp(.34,2.78)*(1-ramp(4.39,5.48))+.26*flare;
  const fade=(1-transition)*(combat?ramp(.4,1.6)*(1-ramp(6.1,7.6)):1);
  if(!fade)return;
  spell??=makeSpell(gl);
@@ -194,18 +202,18 @@ function paintMagic(c,x,y,s,t,combat,transition){
  // Flecks of hot metal and starlight travel on different paths.
  c.save();c.translate(x,y);c.scale(s,s);c.globalCompositeOperation='lighter';
  const rnd=i=>Math.abs(Math.sin(783.35*i+27)*4356)%1;
- for(let i=0;i<(combat?69:45);i++){
+ for(let i=0;i<(combat?91:45);i++){
   const a=rnd(i),b=rnd(i+83),d=rnd(i+182);
   const age=(a+t*(combat?.62+.75*d:.1*(1+(i%3))))%1;
   const speed=1-(1-age)**2;
   const birth=t-age/(.62+.75*d);
-  const impulse=ease01((birth-2.97)/.33)*(1-ease01((birth-4.26)/.64));
-  const X=combat?-14-speed*(38+impulse*178)*(b+.33):-9+(b-.5)*(91-25*age)+6*Math.sin(6.28*age);
-  const Y=combat?speed*(d-.67)*(53+impulse*123)-age*age*95:-5-115*age;
-  const size=.45+(combat?1.51:1.08)*b*b;
+  const impulse=ease01((birth-2.97)/.33)*(1-ease01((birth-3.88)/.57));
+  const X=combat?-26-speed*(26+impulse*159)*(b+.33):-9+(b-.5)*(91-25*age)+6*Math.sin(6.28*age);
+  const Y=combat?speed*(d-.67)*(53+impulse*123)-age*age*123:-5-115*age;
+  const size=.56+(combat?1.48:1.08)*b*b;
   const spark=1+3.3*impulse*(1-age);
   const angle=Math.atan2((d-.67)*(53+impulse*123)-age*52,(38+impulse*178)*(b+.33));
-  c.globalAlpha=fade*Math.sin(age*Math.PI)**1.4*(combat?heat*.91:.85);
+  c.globalAlpha=fade*Math.sin(age*Math.PI)**1.4*(combat?Math.min(1,heat+.6*impulse+.32*ramp(4.2,5.1)*(1-ramp(5.1,6.6))):.85);
   c.fillStyle=combat?(b>.66?'#ffe1a4':'#ff8b31'):'#91dcff';
   c.beginPath();c.ellipse(X,Y,size*(combat?spark:.72),size*.53,combat?-angle:0,0,Math.PI*2);c.fill();
   if(!combat&&i%6===0){c.fillRect(X-.4,Y-3,.8,6);c.fillRect(X-2,Y-.4,4,.8)}
@@ -374,23 +382,50 @@ function projector(combat,W,H){
  const base=g.contacts.reduce((s,p)=>s+p[1],0)/g.contacts.length-g.origin[1];
  return {scale,X,Y,floor:Y+base*scale,base,geo:g};
 }
+// Soft occultation during the change of attachment sets. The flow is
+// deterministic so reversing direction follows the same eddies.
+const veil=document.createElement('canvas');
+veil.width=192;veil.height=176;
+const ink=veil.getContext('2d'),pixels=ink.createImageData(veil.width,veil.height);
+let veilSeed=183;
+const values=Float32Array.from({length:4096},()=>((veilSeed=Math.imul(1664525,veilSeed)+1013904223>>>0)/4294967296));
+function vapor(x,y){
+ const i=Math.floor(x),j=Math.floor(y),k=(i+j*64)&4095;
+ x=ease01(x-i);y=ease01(y-j);
+ return (1-y)*(values[k]*(1-x)+values[(k+1)&4095]*x)+y*(values[(k+64)&4095]*(1-x)+values[(k+65)&4095]*x);
+}
 function paintPoseVeil(ctx,W,H,p,power,light){
- if(p==null||power<.015)return;
-
- const toFire=bridge.to==='Combat',u=toFire?p:1-p;
- const size=Math.min(W,H),x=W*(.5-.055*Math.sin(p*Math.PI)),y=H*.48;
- const color=[118+137*u,189-11*u,247-165*u].map(Math.round).join(',');
- ctx.save();ctx.translate(x,y);ctx.scale(size,size);
- const halo=ctx.createRadialGradient(0,0,0,0,0,.58);
- halo.addColorStop(0,light?'#73534d':'#11172b');halo.addColorStop(.46,light?'#98715488':'#101b36bb');halo.addColorStop(1,'#19284300');
- ctx.globalAlpha=power*.61;ctx.fillStyle=halo;ctx.fillRect(-.6,-.6,1.2,1.2);
- ctx.globalCompositeOperation=light?'source-over':'lighter';
- for(let i=0;i<117;i++){
-  const f=(i*.61803399)%1,r=.034+.52*Math.pow((i*.75487766)%1,.68)*(.56+Math.abs(p-.5));
-  const ang=f*6.283+u*(1.4+r*3.);
-  ctx.globalAlpha=power*(.09+.43*f);
-  ctx.strokeStyle='rgb('+color+')';ctx.lineWidth=.0007+.0016*(i%5)/5;
-  ctx.beginPath();ctx.arc(0,0,r,ang,ang+.004+.053*(i%9)/9);ctx.stroke();
+ if(p==null||power<.005)return;
+ const u=bridge.to==='Combat'?p:1-p;
+ const size=Math.min(W,H*1.24),w=size*1.03,h=Math.min(H*1.27,size*1.79);
+ const warm=ease01((u-.23)/.54);
+ for(let j=0,k=0;j<veil.height;j++){
+  const y=j/veil.height-.5;
+  for(let i=0;i<veil.width;i++,k+=4){
+   const x=i/veil.width-.5;
+   const a=6*x+u*2.4,b=6*y+u*1.3;
+   const l=a+1.63*vapor(a*.81,b*.82)+.29*vapor(3*a,2*b);
+   const v=b+1.34*vapor(a+.32*u,b)+.37*vapor(2*l,2*b);
+   const f=.56*vapor(l,v)+.29*vapor(2.6*l,2.6*v)+.15*vapor(6*l,6*v);
+   const edge=1-4.8*x*x-4.15*y*y;
+   const mass=ease01((edge+.67*(f-.61))*1.7)*ease01(power);
+   const fillet=ease01((f-.37)*2.1)*(.27+.72*(1-mass));
+   const alpha=mass*(.27+.51*power**4)*ease01((.5-Math.abs(x))*15)*ease01((.5-Math.abs(y))*15);
+   pixels.data[k]=16+light*(104+warm*58)+fillet*(76+152*warm);
+   pixels.data[k+1]=29+light*86+fillet*(156-32*warm);
+   pixels.data[k+2]=50+light*(99-warm*47)+fillet*(204-153*warm);
+   pixels.data[k+3]=alpha*(light?172:255);
+  }
+ }
+ ink.putImageData(pixels,0,0);
+ ctx.save();ctx.translate(W*.505,H*.5);ctx.drawImage(veil,-w/2,-h/2,w,h);
+ ctx.globalCompositeOperation='lighter';
+ for(let i=0;i<158;i++){
+  const r=values[i]*.38,angle=values[i+229]*6.283+u*(1.2+r);
+  const x=w*r*Math.cos(angle),y=h*r*Math.sin(angle);
+  ctx.fillStyle=i%4===0?'#ffc881':'#9bdfff';
+  ctx.globalAlpha=power*values[387+i]*.84;
+  ctx.beginPath();ctx.arc(x,y,(.0004+.0012*values[610+i])*size,0,6.284);ctx.fill();
  }
  ctx.restore();
 }
@@ -401,13 +436,8 @@ function frame(ms){
   if(!paused){
    time=(time+dt)%globalStandingGeometry.duration;
    if(bridge){
-    bridge.progress=Math.min(1,bridge.progress+dt/.58);
-    if(bridge.progress>=.34&&mode!==bridge.to){
-     const snapshot=document.createElement('canvas');
-     snapshot.width=art.width;snapshot.height=art.height;
-     const shot=snapshot.getContext('2d');
-     shot.drawImage(art,0,0);shot.drawImage(effect,0,0);
-     bridge.anchor=lastAnchor;bridge.snapshot=snapshot;mode=bridge.to;time=0;previous=null;blend=1;}
+    bridge.progress=Math.min(1,bridge.progress+dt/.49);
+    if(bridge.progress>=.5&&mode!==bridge.to){mode=bridge.to;time=0;previous=null;blend=1;}
     if(bridge.progress===1)bridge=null;
    }
    if(previous){blend=Math.min(1,blend+dt/.42);if(blend===1)previous=null;}
@@ -424,21 +454,8 @@ function frame(ms){
    const nextScale=scale*(1-.024*transition),originScreenX=X+(centerPivot-X)*(.024*transition)+(cameraX-centerPivot)*transition;
    X=originScreenX;Y=base.floor+floorDelta*transition-base.base*nextScale;scale=nextScale;
   }
-  const wipe=bridge?.snapshot?ease01((p-.41)/.19):1;
-  const head=byName[combat?'C_head':'head'];
-  const anchor={x:X+head.x*scale,y:Y-head.y*scale,floor:Y+base.base*scale};
-  lastAnchor=anchor;
-  if(bridge?.anchor&&wipe<1){
-   const old=bridge.anchor;
-   const ax=old.x+(anchor.x-old.x)*wipe;
-   const floor=old.floor+(anchor.floor-old.floor)*wipe;
-   const height=(old.floor-old.y)*(1-wipe)+(anchor.floor-anchor.y)*wipe;
-   bridge.zoom=height/(old.floor-old.y);
-   bridge.dx=ax-old.x*bridge.zoom;bridge.dy=floor-old.floor*bridge.zoom;
-   scale*=height/(anchor.floor-anchor.y);
-   X=ax-head.x*scale;Y=floor-base.base*scale;
-  }
-  art.style.opacity=String(wipe);
+  const conceal=p==null||hidden.has("magic")?0:.61*ease01((transition-.82)/.18);
+  art.style.opacity=String(1-conceal);
   container.dataset.transition=p==null?'':p.toFixed(3);
   gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindTexture(gl.TEXTURE_2D,combat?combatTex:tex);
   const palm=byName[combat?'C_palm':'palm'],sx=X+palm.x*scale,sy=Y-palm.y*scale;
@@ -459,14 +476,11 @@ function frame(ms){
   ctx.clearRect(0,0,W,H); const ground=$('floor'); if(ground.width!==W||ground.height!==H){ground.width=W;ground.height=H;}const gc=ground.getContext('2d');gc.clearRect(0,0,W,H);for(const [i,[px,py]] of G.contacts.entries()){const x=X+(px-G.origin[0])*scale,y=Y+(py-G.origin[1])*scale+2*dpr;for(const [rx,ry,alpha] of [[(combat?74:59)*scale,10.2*scale,.27],[(combat?52:41)*scale,5.2*scale,.49]]){gc.save();gc.translate(x,y);gc.scale(Math.max(3,rx),Math.max(1,ry));const g=gc.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,light?'rgba(40,26,38,'+alpha+')':'rgba(4,7,14,'+alpha+')');g.addColorStop(.7,'rgba(6,9,17,'+alpha*.37+')');g.addColorStop(1,'rgba(6,9,17,0)');gc.fillStyle=g;gc.fillRect(-1,-1,2,2);gc.restore();}}
   if(!bridge)paintBlink(ctx,combat,X,Y,scale);
   const floorY=Y+(G.contacts.reduce((s,p)=>s+p[1],0)/G.contacts.length-G.origin[1])*scale;
-  if(magic&&wipe>0){
+  if(magic){
    paintMagic(ctx,sx,sy,unit,time,combat,transition);
   }
-  if(wipe<1){
-   ctx.save();ctx.globalAlpha=1-wipe;
-   ctx.drawImage(bridge.snapshot,bridge.dx||0,bridge.dy||0,W*bridge.zoom,H*bridge.zoom);ctx.restore();
-  }
-  if(magic)paintPoseVeil(ctx,W,H,p,transition,light);
+
+  if(!hidden.has("magic"))paintPoseVeil(ctx,W,H,p,transition,light);
   if(bones){
    ctx.lineWidth=Math.max(1,dpr*.8);ctx.fillStyle=light?'#704229':'#99e9de';ctx.strokeStyle=light?'#553644':'#122f37';
    for(const j of joints){const p=j.b.name==='C_leftFoot'?byName.C_leftKnee:byName[j.b.parent];if(!p||j.b.name.startsWith('C_')!==combat||j.b.name==='C_root')continue;
